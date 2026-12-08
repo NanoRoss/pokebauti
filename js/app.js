@@ -53,8 +53,10 @@
   function parseRoute() {
     const hash = decodeURIComponent(location.hash || '').replace(/^#/, '') || '/';
     if (hash === '/buscar') return { view: 'search' };
-    if (hash === '/lucha' || hash === '/lucha/') return { view: 'lucha', stage: 'rival' };
-    if (hash === '/lucha/elegir') return { view: 'lucha', stage: 'pick' };
+    if (hash === '/lucha' || hash === '/lucha/') return { view: 'lucha', stage: 'pick1' };
+    if (hash === '/lucha/1') return { view: 'lucha', stage: 'sheet1' };
+    if (hash === '/lucha/elegir') return { view: 'lucha', stage: 'pick2' };
+    if (hash === '/lucha/2') return { view: 'lucha', stage: 'sheet2' };
     if (hash === '/lucha/pelea') return { view: 'lucha', stage: 'fight' };
     const match = hash.match(/^\/p\/(\d+)(\/evo)?(\/foto)?\/?$/);
     if (!match) return { view: 'home' };
@@ -655,7 +657,7 @@
   });
   document.getElementById('lucha').addEventListener('click', (event) => {
     flash(event.currentTarget);
-    PokeLucha.roll(data.pokemon);
+    PokeLucha.reset();
     if ((location.hash || '') === '#/lucha') render();
     else location.hash = '#/lucha';
   });

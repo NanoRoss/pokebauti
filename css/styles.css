@@ -355,25 +355,51 @@ button:active {
 .tool-btn {
   min-height: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 999px;
   display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 10px;
-  background: var(--yellow);
-  color: var(--ink);
+  gap: 4px;
+  padding: 0 12px 0 8px;
+  border: 3px solid #1b1b1b;
   font-family: "Lilita One", Fredoka, sans-serif;
   font-size: 0.95rem;
   line-height: 1;
-  box-shadow: 0 3px 0 #a36f00;
   white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.45);
 }
 
-.tool-btn .icon-slot,
+.tool-btn.lucha {
+  background: linear-gradient(#ff6a5c, #e10600);
+  color: #fff;
+}
+
+.tool-btn.buscar {
+  background: linear-gradient(#ffe56a, #ffcb05);
+  color: var(--ink);
+}
+
+.tool-btn .tool-label {
+  line-height: 1;
+}
+
+.tool-btn .icon-slot {
+  display: flex;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
 .tool-btn .ico {
   width: 22px;
   height: 22px;
+}
+
+.tool-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.3);
 }
 
 .tool-btn:disabled {
@@ -1187,9 +1213,13 @@ button:active {
   .lens { width: 48px; height: 48px; box-shadow: 0 0 0 3px #f4f7fb, 0 0 0 6px #1b1b1b; }
   .logo { font-size: clamp(2.4rem, 10.4vw, 2.85rem); -webkit-text-stroke-width: 4px; }
   .mini-light { width: 10px; height: 10px; }
-  .tool-btn { font-size: 0.72rem; padding: 0 7px; gap: 4px; }
+  .tool-btn { font-size: 0.78rem; padding: 0 8px 0 6px; gap: 3px; }
   .tool-btn .icon-slot,
-  .tool-btn .ico { width: 16px; height: 16px; }
+  .tool-btn .ico { width: 18px; height: 18px; }
+}
+
+@media (max-width: 380px) {
+  .logo { font-size: 2.25rem; }
 }
 
 @media (max-width: 480px) {
@@ -1238,13 +1268,13 @@ button:active {
   .search-card-name { font-size: 0.95rem; }
 }
 
-.screen-body:has(.lucha) {
+.screen-body:has(.battle) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.lucha {
+.battle {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -1257,6 +1287,15 @@ button:active {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+}
+
+.lucha-sheet .lucha-hero img {
+  width: min(36vw, 18dvh, 180px);
+}
+
+.lucha-sheet .matchup-label {
+  min-height: 42px;
+  font-size: 1rem;
 }
 
 .lucha-hero img {
@@ -1275,15 +1314,62 @@ button:active {
 }
 
 .lucha-go,
-.lucha-again {
+.lucha-again,
+.lucha-why {
   min-height: 56px;
   border-radius: 16px;
   background: var(--yellow);
   color: var(--ink);
   font-family: "Lilita One", Fredoka, sans-serif;
-  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  font-size: clamp(1.15rem, 3vw, 1.7rem);
   box-shadow: 0 4px 0 #a36f00;
   flex: none;
+}
+
+.lucha-why {
+  background: linear-gradient(#7ec8ff, #3d7dca);
+  color: #fff;
+  box-shadow: 0 4px 0 #1d4e89;
+}
+
+.lucha-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.lucha-actions > button { flex: 1 1 0; }
+
+.lucha-kicker {
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: 1.4rem;
+  color: var(--yellow);
+  -webkit-text-stroke: 3px #2d6cc0;
+  paint-order: stroke fill;
+  text-align: center;
+}
+
+.lucha-why-text {
+  margin: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: #0e1a28;
+  color: #fff;
+  box-shadow: inset 0 0 0 3px var(--yellow);
+  font-size: clamp(1.05rem, 2.6vw, 1.55rem);
+  line-height: 1.25;
+  text-align: center;
+}
+
+.lucha-types {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 520px) {
+  .lucha-actions { flex-direction: column; }
 }
 
 .lucha-pick {
@@ -1429,11 +1515,11 @@ button:active {
   transition: transform 0.35s ease, opacity 0.5s ease, filter 0.5s ease;
 }
 
-.is-mine .lucha-art img {
-  filter: drop-shadow(0 0 0 0) drop-shadow(0 6px 0 rgba(0, 0, 0, 0.2));
+.is-left .lucha-art img {
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.2));
 }
 
-.is-rival .lucha-art img {
+.is-right .lucha-art img {
   transform: scaleX(-1);
 }
 
@@ -1504,8 +1590,8 @@ button:active {
   filter: grayscale(1);
   transform: scale(0.9);
 }
-.is-rival.is-lunge .lucha-art img { animation-name: lucha-lunge-back; }
-.is-rival.is-faint .lucha-art img { transform: scaleX(-1) scale(0.9); }
+.is-right.is-lunge .lucha-art img { animation-name: lucha-lunge-back; }
+.is-right.is-faint .lucha-art img { transform: scaleX(-1) scale(0.9); }
 
 .lucha-star {
   position: absolute;

@@ -47,12 +47,88 @@
     ground: ['flying'],
     electric: ['ground'],
     psychic: ['dark'],
+    ghost: ['normal'],
     dragon: ['fairy'],
   };
-  const FAVORITES = [25, 4, 7, 1, 133, 6, 94, 143, 39, 52, 149, 448];
+  const TYPE_NAME = {
+    normal: 'Normal',
+    fighting: 'Lucha',
+    flying: 'Volador',
+    poison: 'Veneno',
+    ground: 'Tierra',
+    rock: 'Roca',
+    bug: 'Bicho',
+    ghost: 'Fantasma',
+    steel: 'Acero',
+    fire: 'Fuego',
+    water: 'Agua',
+    grass: 'Planta',
+    electric: 'Eléctrico',
+    psychic: 'Psíquico',
+    ice: 'Hielo',
+    dragon: 'Dragón',
+    dark: 'Siniestro',
+    fairy: 'Hada',
+  };
+  const LA = { fighting: 1, ground: 1, rock: 1, grass: 1 };
+  const IMMUNE_AUDIO = {
+    'electric-ground': 'audio/phrases/inm-electric-ground.mp3',
+    'ground-flying': 'audio/phrases/inm-ground-flying.mp3',
+    'normal-ghost': 'audio/phrases/inm-normal-ghost.mp3',
+    'fighting-ghost': 'audio/phrases/inm-fighting-ghost.mp3',
+    'ghost-normal': 'audio/phrases/inm-ghost-normal.mp3',
+    'poison-steel': 'audio/phrases/inm-poison-steel.mp3',
+    'psychic-dark': 'audio/phrases/inm-psychic-dark.mp3',
+    'dragon-fairy': 'audio/phrases/inm-dragon-fairy.mp3',
+  };
+  const IMMUNE_LINE = {
+    'electric-ground': 'la electricidad no le hace nada a la tierra',
+    'ground-flying': 'la tierra no alcanza a quien vuela',
+    'normal-ghost': 'lo normal no le pega al fantasma',
+    'fighting-ghost': 'los golpes no le pegan al fantasma',
+    'ghost-normal': 'el fantasma no le pega a lo normal',
+    'poison-steel': 'el veneno no le hace nada al acero',
+    'psychic-dark': 'lo psíquico no le hace nada al siniestro',
+    'dragon-fairy': 'el dragón no le hace nada al hada',
+  };
+  const META = {
+    'water-fire': 'El agua apaga el fuego.',
+    'fire-grass': 'El fuego quema la planta.',
+    'fire-bug': 'El fuego quema el bicho.',
+    'fire-ice': 'El fuego derrite el hielo.',
+    'fire-steel': 'El fuego funde el acero.',
+    'grass-water': 'La planta absorbe el agua.',
+    'grass-ground': 'La planta crece en la tierra.',
+    'grass-rock': 'La planta parte la roca.',
+    'electric-water': 'La electricidad viaja por el agua.',
+    'ground-electric': 'La tierra traga la electricidad.',
+    'ground-fire': 'La tierra apaga el fuego.',
+    'rock-fire': 'La roca aguanta el fuego.',
+    'rock-flying': 'La roca tumba al volador.',
+    'rock-ice': 'La roca rompe el hielo.',
+    'rock-bug': 'La roca aplasta al bicho.',
+    'ice-grass': 'El hielo congela la planta.',
+    'ice-ground': 'El hielo congela la tierra.',
+    'ice-flying': 'El hielo congela al volador.',
+    'ice-dragon': 'El hielo enfría al dragón.',
+    'water-ground': 'El agua ablanda la tierra.',
+    'water-rock': 'El agua desgasta la roca.',
+    'flying-grass': 'Vuela por encima de la planta.',
+    'flying-bug': 'Caza al bicho en el aire.',
+    'flying-fighting': 'Esquiva los golpes.',
+    'bug-grass': 'El bicho se come la planta.',
+    'bug-psychic': 'El bicho distrae al psíquico.',
+    'ghost-psychic': 'El fantasma asusta al psíquico.',
+    'dark-psychic': 'El siniestro asusta al psíquico.',
+    'psychic-fighting': 'Confunde al que lucha.',
+    'fairy-dragon': 'El hada calma al dragón.',
+    'poison-grass': 'El veneno marchita la planta.',
+    'poison-fairy': 'El veneno lastima al hada.',
+  };
+  const FAVORITES = [25, 4, 7, 1, 6, 9, 3, 133, 94, 143];
 
-  let rival = null;
-  let mine = null;
+  let first = null;
+  let second = null;
   let timers = [];
   let query = '';
 
@@ -67,31 +143,32 @@
     return id;
   }
 
-  function pickRandom(list, exceptId) {
-    if (!list.length) return null;
-    let choice = list[Math.floor(Math.random() * list.length)];
-    let guard = 0;
-    while (choice && choice.id === exceptId && list.length > 1 && guard < 8) {
-      choice = list[Math.floor(Math.random() * list.length)];
-      guard += 1;
-    }
-    return choice;
+  function reset() {
+    first = null;
+    second = null;
+    query = '';
+    clearTimers();
   }
 
-  function roll(list) {
-    rival = pickRandom(list, null);
-    mine = null;
-    query = '';
-    return rival;
+  function pickRandom(list, exceptId) {
+    const pool = list.filter((mon) => mon.id !== exceptId);
+    const source = pool.length ? pool : list;
+    return source[Math.floor(Math.random() * source.length)];
+  }
+
+  function single(attack, defend) {
+    if ((ZERO[attack] || []).indexOf(defend) !== -1) return 0;
+    if ((DOUBLE[attack] || []).indexOf(defend) !== -1) return 2;
+    if ((HALF[attack] || []).indexOf(defend) !== -1) return 0.5;
+    return 1;
   }
 
   function multiplier(attack, defenders) {
     let product = 1;
     for (let i = 0; i < defenders.length; i += 1) {
-      const defend = defenders[i];
-      if ((ZERO[attack] || []).indexOf(defend) !== -1) return 0;
-      if ((DOUBLE[attack] || []).indexOf(defend) !== -1) product *= 2;
-      else if ((HALF[attack] || []).indexOf(defend) !== -1) product *= 0.5;
+      const piece = single(attack, defenders[i]);
+      if (piece === 0) return 0;
+      product *= piece;
     }
     return product;
   }
@@ -109,104 +186,141 @@
     return { mult: mult < 0 ? 0 : mult, type };
   }
 
-  function simulate(left, right, rand) {
-    const random = rand || Math.random;
-    let hpM = 100;
-    let hpR = 100;
-    const hits = [];
-    const mineBest = bestMove(left, right);
-    const rivalBest = bestMove(right, left);
-    for (let turn = 0; turn < 8 && hpM > 0 && hpR > 0; turn += 1) {
-      const mineHits = turn % 2 === 0;
-      const best = mineHits ? mineBest : rivalBest;
-      const rollValue = 0.9 + random() * 0.2;
-      let dmg = best.mult === 0 ? 0 : Math.round(17 * best.mult * rollValue);
-      dmg = Math.min(dmg, mineHits ? hpR : hpM);
-      if (mineHits) hpR -= dmg;
-      else hpM -= dmg;
-      hits.push({
-        from: mineHits ? 'mine' : 'rival',
-        type: best.type,
-        mult: best.mult,
-        dmg,
-        hpM,
-        hpR,
-      });
-    }
-    let winner = 'mine';
-    if (hpR <= 0 && hpM > 0) winner = 'mine';
-    else if (hpM <= 0 && hpR > 0) winner = 'rival';
-    else if (hpM > hpR) winner = 'mine';
-    else if (hpR > hpM) winner = 'rival';
-    else if (mineBest.mult > rivalBest.mult) winner = 'mine';
-    else if (rivalBest.mult > mineBest.mult) winner = 'rival';
-    else winner = random() < 0.5 ? 'mine' : 'rival';
-    return { hits, winner, mineBest, rivalBest };
-  }
-
-  function typeNames(ctx, ids, limit) {
-    const names = [];
-    (ids || []).slice(0, limit).forEach((id) => {
-      const type = ctx.typeById.get(id);
-      if (type) names.push(type.name);
+  function powerOf(mon) {
+    const stages = mon.evolution && mon.evolution.length ? mon.evolution : [[mon.id]];
+    let index = 0;
+    stages.forEach((group, i) => {
+      if (group.indexOf(mon.id) !== -1) index = i;
     });
-    return names;
+    if (stages.length <= 1) return 3;
+    return 1 + (index * 2) / (stages.length - 1);
   }
 
-  function sayRival(ctx, mon) {
-    const parts = [
-      { text: 'Lucha' },
-      { text: 'Tu rival es' },
-      { text: mon.name, options: { pokemonId: mon.id } },
-      { text: 'Gana a' },
-    ];
-    const wins = typeNames(ctx, mon.ganaA, 3);
-    if (!wins.length) parts.push({ text: 'Ninguno' });
-    wins.forEach((name) => parts.push({ text: name }));
-    parts.push({ text: 'Pierde con' });
-    const loses = typeNames(ctx, mon.pierdeCon, 3);
-    if (!loses.length) parts.push({ text: 'Ninguno' });
-    loses.forEach((name) => parts.push({ text: name }));
+  function threat(attacker, defender) {
+    const move = bestMove(attacker, defender);
+    const power = powerOf(attacker);
+    if (move.mult === 0) return { move, power, score: 0 };
+    const factor = 0.72 + 0.28 * (power / 3);
+    return { move, power, score: move.mult * factor };
+  }
+
+  function art(typeId) {
+    return LA[typeId] ? 'la' : 'el';
+  }
+
+  function weakSpot(attack, defender) {
+    let best = defender.types[0];
+    let bestM = -1;
+    defender.types.forEach((defend) => {
+      const value = single(attack, defend);
+      if (value > bestM) {
+        bestM = value;
+        best = defend;
+      }
+    });
+    return best;
+  }
+
+  function immunePair(loser, winner) {
+    for (let i = 0; i < loser.types.length; i += 1) {
+      for (let j = 0; j < winner.types.length; j += 1) {
+        if (single(loser.types[i], winner.types[j]) === 0) {
+          return { attack: loser.types[i], defend: winner.types[j] };
+        }
+      }
+    }
+    return null;
+  }
+
+  function part(text, options) {
+    return options ? { text, options } : { text };
+  }
+
+  function judge(a, b) {
+    const ta = threat(a, b);
+    const tb = threat(b, a);
+    let winner = a;
+    let loser = b;
+    let winT = ta;
+    let loseT = tb;
+    if (tb.score > ta.score || (tb.score === ta.score && (tb.power > ta.power || (tb.power === ta.power && b.id < a.id)))) {
+      winner = b;
+      loser = a;
+      winT = tb;
+      loseT = ta;
+    }
+    const immune = loseT.move.mult === 0 ? immunePair(loser, winner) : null;
+    let reason = 'type';
+    let text = '';
+    const audio = [part('Ganó'), part(winner.name, { pokemonId: winner.id })];
+
+    if (immune && IMMUNE_LINE[`${immune.attack}-${immune.defend}`]) {
+      reason = 'immune';
+      const line = IMMUNE_LINE[`${immune.attack}-${immune.defend}`];
+      text = `Ganó ${winner.name} porque ${line}.`;
+      audio.push(part('', { audio: IMMUNE_AUDIO[`${immune.attack}-${immune.defend}`] }));
+    } else if (ta.score === tb.score && ta.power === tb.power && ta.move.mult === tb.move.mult) {
+      reason = 'tie';
+      text = `Ganó ${winner.name}. Están igual de fuertes.`;
+      audio.push(part('Están igual de fuertes'));
+    } else {
+      const clearType = winT.move.mult >= 2 && winT.move.mult > loseT.move.mult;
+      const moreEvolved = winT.power - loseT.power >= 0.8;
+      if (!clearType && moreEvolved) {
+        reason = 'stage';
+        text = `Ganó ${winner.name} porque está más evolucionado y es más fuerte que ${loser.name}.`;
+        audio.push(part('porque está más evolucionado y es más fuerte que'));
+        audio.push(part(loser.name, { pokemonId: loser.id }));
+      } else {
+        reason = 'type';
+        const attack = winT.move.type;
+        const defend = weakSpot(attack, loser);
+        const attackArt = art(attack);
+        const defendArt = art(defend);
+        const attackName = TYPE_NAME[attack];
+        const defendName = TYPE_NAME[defend];
+        text = `Ganó ${winner.name} porque es de tipo ${attackName}, y ${attackArt} ${attackName} le gana ${defendArt === 'la' ? 'a la' : 'al'} ${defendName}. ${loser.name} es de tipo ${defendName} y pierde con ${attackArt} ${attackName}.`;
+        audio.push(part('porque es de tipo'));
+        audio.push(part(attackName));
+        audio.push(part(attackArt === 'la' ? 'y la' : 'y el'));
+        audio.push(part(attackName));
+        audio.push(part(defendArt === 'la' ? 'le gana a la' : 'le gana al'));
+        audio.push(part(defendName));
+        audio.push(part(loser.name, { pokemonId: loser.id }));
+        audio.push(part('es de tipo'));
+        audio.push(part(defendName));
+        audio.push(part(attackArt === 'la' ? 'y pierde con la' : 'y pierde con el'));
+        audio.push(part(attackName));
+        const metaphor = META[`${attack}-${defend}`];
+        if (metaphor) {
+          text += ` ${metaphor}`;
+          audio.push(part('', { audio: `audio/phrases/meta-${attack}-${defend}.mp3` }));
+        }
+      }
+    }
+    return { winner, loser, reason, text, audio, left: ta, right: tb };
+  }
+
+  function saySheet(mon) {
+    const parts = [part(mon.name, { pokemonId: mon.id })];
+    mon.types.forEach((typeId) => parts.push(part(TYPE_NAME[typeId])));
+    parts.push(part('Gana a'));
+    const wins = (mon.ganaA || []).slice(0, 3);
+    if (!wins.length) parts.push(part('Ninguno'));
+    wins.forEach((typeId) => parts.push(part(TYPE_NAME[typeId])));
+    parts.push(part('Pierde con'));
+    const loses = (mon.pierdeCon || []).slice(0, 3);
+    if (!loses.length) parts.push(part('Ninguno'));
+    loses.forEach((typeId) => parts.push(part(TYPE_NAME[typeId])));
     PokeSpeech.speakChain(parts);
   }
 
-  function side(ctx, mon, who) {
-    const box = document.createElement('div');
-    box.className = `lucha-side is-${who}`;
-    box.dataset.who = who;
-
-    const art = document.createElement('div');
-    art.className = 'lucha-art';
-    const img = document.createElement('img');
-    img.src = mon.image;
-    img.alt = '';
-    img.width = 475;
-    img.height = 475;
-    art.appendChild(img);
-
-    const hp = document.createElement('div');
-    hp.className = 'hp';
-    const fill = document.createElement('span');
-    fill.dataset.hp = who;
-    hp.appendChild(fill);
-
-    const name = document.createElement('button');
-    name.type = 'button';
-    name.className = 'lucha-name';
-    name.textContent = mon.name;
-    name.addEventListener('click', () => {
-      ctx.flash(name);
-      PokeSpeech.speak(mon.name, { pokemonId: mon.id });
-    });
-
-    box.append(art, hp, name);
-    return box;
-  }
-
-  function renderRival(ctx) {
-    const mon = rival;
+  function renderSheet(ctx, mon, step) {
     const root = document.createElement('div');
-    root.className = 'lucha lucha-rival';
+    root.className = 'battle lucha-sheet lucha-rival';
+    const kicker = document.createElement('div');
+    kicker.className = 'lucha-kicker';
+    kicker.textContent = step === 1 ? '1' : '2';
 
     const hero = document.createElement('button');
     hero.type = 'button';
@@ -214,8 +328,6 @@
     const img = document.createElement('img');
     img.src = mon.image;
     img.alt = '';
-    img.width = 475;
-    img.height = 475;
     const name = document.createElement('span');
     name.className = 'lucha-name';
     name.textContent = mon.name;
@@ -224,6 +336,10 @@
       ctx.flash(hero);
       PokeSpeech.speak(mon.name, { pokemonId: mon.id });
     });
+
+    const types = document.createElement('div');
+    types.className = 'lucha-types';
+    mon.types.forEach((typeId) => types.appendChild(ctx.typeChip(typeId, true)));
 
     const matchups = document.createElement('div');
     matchups.className = 'matchups';
@@ -235,27 +351,30 @@
     const go = document.createElement('button');
     go.type = 'button';
     go.className = 'lucha-go';
-    go.textContent = 'Elegí tu Pokémon';
+    go.textContent = step === 1 ? 'Siguiente' : 'A luchar';
     go.addEventListener('click', () => {
       ctx.flash(go);
-      PokeSpeech.speak('Elegí tu Pokémon');
-      location.hash = '#/lucha/elegir';
+      if (step === 1) {
+        PokeSpeech.speak('Siguiente');
+        location.hash = '#/lucha/elegir';
+      } else {
+        PokeSpeech.speak('A luchar');
+        location.hash = '#/lucha/pelea';
+      }
     });
 
-    root.append(hero, matchups, go);
+    root.append(kicker, hero, types, matchups, go);
     ctx.view.appendChild(root);
-    sayRival(ctx, mon);
+    saySheet(mon);
   }
 
   function card(ctx, mon, onChoose) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'poke-card lucha-choice';
-    button.dataset.id = String(mon.id);
     const img = document.createElement('img');
     img.src = mon.image;
     img.alt = '';
-    img.loading = 'lazy';
     const label = document.createElement('span');
     label.className = 'lucha-choice-name';
     label.textContent = mon.name;
@@ -267,16 +386,10 @@
     return button;
   }
 
-  function choose(mon) {
-    mine = mon;
-    PokeSpeech.speak(mon.name, { pokemonId: mon.id });
-    location.hash = '#/lucha/pelea';
-  }
-
-  function renderPick(ctx) {
+  function renderPick(ctx, step) {
+    const other = step === 1 ? second : first;
     const root = document.createElement('div');
-    root.className = 'lucha lucha-pick';
-
+    root.className = 'battle lucha-pick';
     const input = document.createElement('input');
     input.className = 'search-input lucha-input';
     input.type = 'text';
@@ -284,7 +397,7 @@
     input.autocomplete = 'off';
     input.autocapitalize = 'characters';
     input.spellcheck = false;
-    input.setAttribute('aria-label', 'Elegí tu Pokémon');
+    input.setAttribute('aria-label', step === 1 ? 'Elegí el primero' : 'Elegí el otro');
 
     const keys = document.createElement('div');
     keys.className = 'lucha-keys';
@@ -337,34 +450,46 @@
     const scroll = document.createElement('div');
     scroll.className = 'lucha-scroll';
 
+    function choose(mon) {
+      if (other && mon.id === other.id) return;
+      PokeSpeech.speak(mon.name, { pokemonId: mon.id });
+      if (step === 1) {
+        first = mon;
+        query = '';
+        location.hash = '#/lucha/1';
+      } else {
+        second = mon;
+        query = '';
+        location.hash = '#/lucha/2';
+      }
+    }
+
     function paint() {
       scroll.textContent = '';
       const folded = ctx.fold(query);
       if (!folded) {
         const row = document.createElement('div');
         row.className = 'lucha-suggest';
-        const pool = FAVORITES
-          .map((id) => ctx.byId.get(id))
-          .filter((mon) => mon && (!rival || mon.id !== rival.id));
-        pool.slice(0, 3).forEach((mon) => row.appendChild(card(ctx, mon, choose)));
+        FAVORITES.map((id) => ctx.byId.get(id))
+          .filter((mon) => mon && (!other || mon.id !== other.id))
+          .slice(0, 3)
+          .forEach((mon) => row.appendChild(card(ctx, mon, choose)));
         const surprise = document.createElement('button');
         surprise.type = 'button';
         surprise.className = 'lucha-sorpresa';
         surprise.textContent = 'Sorpresa';
         surprise.addEventListener('click', () => {
           ctx.flash(surprise);
-          const picked = pickRandom(ctx.pokemon, rival ? rival.id : null);
+          const picked = pickRandom(ctx.pokemon, other ? other.id : null);
           PokeSpeech.speak('Sorpresa');
-          mine = picked;
-          later(() => {
-            location.hash = '#/lucha/pelea';
-          }, 350);
+          later(() => choose(picked), 280);
         });
         row.appendChild(surprise);
         scroll.appendChild(row);
         return;
       }
       const list = ctx.pokemon.filter((mon) => {
+        if (other && mon.id === other.id) return false;
         const name = ctx.fold(mon.name);
         return name.startsWith(folded) || name.includes(folded);
       });
@@ -392,7 +517,32 @@
     paint();
     root.append(input, keys, scroll);
     ctx.view.appendChild(root);
-    PokeSpeech.speak('Elegí tu Pokémon');
+    if (step === 1) {
+      PokeSpeech.speakChain([part('Lucha'), part('Elegí el primero')]);
+    } else {
+      PokeSpeech.speak('Elegí el otro');
+    }
+  }
+
+  function side(mon, who) {
+    const box = document.createElement('div');
+    box.className = `lucha-side is-${who}`;
+    const artBox = document.createElement('div');
+    artBox.className = 'lucha-art';
+    const img = document.createElement('img');
+    img.src = mon.image;
+    img.alt = '';
+    artBox.appendChild(img);
+    const hp = document.createElement('div');
+    hp.className = 'hp';
+    const fill = document.createElement('span');
+    fill.dataset.hp = who;
+    hp.appendChild(fill);
+    const name = document.createElement('div');
+    name.className = 'lucha-name';
+    name.textContent = mon.name;
+    box.append(artBox, hp, name);
+    return box;
   }
 
   function setHp(fill, value) {
@@ -413,25 +563,72 @@
     later(() => pop.remove(), 700);
   }
 
+  function scriptHits(left, right, winner) {
+    const mL = bestMove(left, right);
+    const mR = bestMove(right, left);
+    const order = ['left', 'right', 'left', 'right'];
+    let hpL = 100;
+    let hpR = 100;
+    return order.map((from, index) => {
+      const move = from === 'left' ? mL : mR;
+      const winnerHitting = (from === 'left') === (winner === 'left');
+      let dmg = 0;
+      if (move.mult !== 0) {
+        if (winnerHitting) dmg = move.mult >= 2 ? 48 : 34;
+        else dmg = move.mult >= 2 ? 14 : 8;
+      }
+      const lastWinnerHit = winnerHitting && index >= 2;
+      if (from === 'left') {
+        if (winner === 'left' && lastWinnerHit) dmg = hpR;
+        else if (winner === 'right') dmg = Math.min(dmg, Math.max(0, hpR - 36));
+        hpR = Math.max(0, hpR - dmg);
+      } else {
+        if (winner === 'right' && lastWinnerHit) dmg = hpL;
+        else if (winner === 'left') dmg = Math.min(dmg, Math.max(0, hpL - 36));
+        hpL = Math.max(0, hpL - dmg);
+      }
+      return { from, type: move.type, mult: move.mult, dmg, hpL, hpR };
+    });
+  }
+
   function renderFight(ctx) {
-    if (!mine) {
-      location.hash = '#/lucha/elegir';
+    if (!first || !second) {
+      location.hash = first ? '#/lucha/elegir' : '#/lucha';
       return;
     }
-    const plan = simulate(mine, rival);
+    const result = judge(first, second);
+    const winnerSide = result.winner.id === first.id ? 'left' : 'right';
+    const hits = scriptHits(first, second, winnerSide);
     const root = document.createElement('div');
-    root.className = 'lucha lucha-fight';
+    root.className = 'battle lucha-fight';
     const arena = document.createElement('div');
     arena.className = 'lucha-arena';
     const flash = document.createElement('div');
     flash.className = 'lucha-flash';
-    const mineSide = side(ctx, mine, 'mine');
+    const leftSide = side(first, 'left');
     const vs = document.createElement('div');
     vs.className = 'lucha-vs';
     vs.textContent = 'VS';
-    const rivalSide = side(ctx, rival, 'rival');
-    arena.append(flash, mineSide, vs, rivalSide);
+    const rightSide = side(second, 'right');
+    arena.append(flash, leftSide, vs, rightSide);
 
+    const whyText = document.createElement('p');
+    whyText.className = 'lucha-why-text';
+    whyText.hidden = true;
+    whyText.textContent = result.text;
+
+    const actions = document.createElement('div');
+    actions.className = 'lucha-actions';
+    const why = document.createElement('button');
+    why.type = 'button';
+    why.className = 'lucha-why';
+    why.hidden = true;
+    why.textContent = 'Por qué';
+    why.addEventListener('click', () => {
+      ctx.flash(why);
+      whyText.hidden = false;
+      PokeSpeech.speakChain(result.audio);
+    });
     const again = document.createElement('button');
     again.type = 'button';
     again.className = 'lucha-again';
@@ -440,25 +637,23 @@
     again.addEventListener('click', () => {
       ctx.flash(again);
       PokeSpeech.speak('Otra vez');
-      roll(ctx.pokemon);
+      reset();
       if (location.hash === '#/lucha') window.dispatchEvent(new Event('hashchange'));
       else location.hash = '#/lucha';
     });
-
-    root.append(arena, again);
+    actions.append(why, again);
+    root.append(arena, whyText, actions);
     ctx.view.appendChild(root);
-    PokeSpeech.speak('A luchar');
 
     const fills = {
-      mine: mineSide.querySelector('[data-hp="mine"]'),
-      rival: rivalSide.querySelector('[data-hp="rival"]'),
+      left: leftSide.querySelector('[data-hp="left"]'),
+      right: rightSide.querySelector('[data-hp="right"]'),
     };
-    const sides = { mine: mineSide, rival: rivalSide };
-
-    plan.hits.forEach((hit, index) => {
+    const sides = { left: leftSide, right: rightSide };
+    hits.forEach((hit, index) => {
       later(() => {
         const attacker = sides[hit.from];
-        const defender = sides[hit.from === 'mine' ? 'rival' : 'mine'];
+        const defender = sides[hit.from === 'left' ? 'right' : 'left'];
         attacker.classList.add('is-lunge');
         defender.classList.add('is-hit');
         const type = ctx.typeById.get(hit.type);
@@ -467,62 +662,80 @@
         void flash.offsetWidth;
         flash.classList.add('is-on');
         burst(ctx, defender, hit.type, hit.mult);
-        setHp(fills.mine, hit.hpM);
-        setHp(fills.rival, hit.hpR);
-        const effect = hit.mult >= 2 ? 'audio/sfx/super.mp3' : 'audio/sfx/hit.mp3';
-        if (hit.mult === 0) PokeSpeech.speak('', { audio: 'audio/sfx/hit.mp3' });
-        else PokeSpeech.speak('', { audio: effect });
+        setHp(fills.left, hit.hpL);
+        setHp(fills.right, hit.hpR);
+        PokeSpeech.speak('', { audio: hit.mult >= 2 ? 'audio/sfx/super.mp3' : 'audio/sfx/hit.mp3' });
         later(() => {
           attacker.classList.remove('is-lunge');
           defender.classList.remove('is-hit');
-        }, 480);
-      }, 800 + index * 1050);
+        }, 420);
+      }, 700 + index * 900);
     });
-
     later(() => {
-      const winSide = sides[plan.winner];
-      const loseSide = sides[plan.winner === 'mine' ? 'rival' : 'mine'];
-      const winner = plan.winner === 'mine' ? mine : rival;
-      winSide.classList.add('is-champ');
-      loseSide.classList.add('is-faint');
-      for (let i = 0; i < 14; i += 1) {
+      const winEl = sides[winnerSide];
+      const loseEl = sides[winnerSide === 'left' ? 'right' : 'left'];
+      winEl.classList.add('is-champ');
+      loseEl.classList.add('is-faint');
+      for (let i = 0; i < 12; i += 1) {
         const star = document.createElement('span');
         star.className = 'lucha-star';
         star.textContent = '★';
-        star.style.left = `${8 + Math.random() * 84}%`;
-        star.style.animationDelay = `${i * 0.05}s`;
-        arena.appendChild(star);
+        star.style.left = `${10 + (i * 7) % 80}%`;
+        star.style.animationDelay = `${i * 0.04}s`;
+        winEl.appendChild(star);
       }
+      why.hidden = false;
       again.hidden = false;
       PokeSpeech.speakChain([
-        { text: '', options: { audio: 'audio/sfx/win.mp3' } },
-        { text: 'Ganó' },
-        { text: winner.name, options: { pokemonId: winner.id } },
+        part('', { audio: 'audio/sfx/win.mp3' }),
+        part('Ganó'),
+        part(result.winner.name, { pokemonId: result.winner.id }),
       ]);
-    }, 800 + plan.hits.length * 1050 + 280);
+    }, 700 + hits.length * 900 + 240);
   }
 
   function show(stage, ctx) {
     clearTimers();
     ctx.showBack();
     ctx.view.textContent = '';
-    if (!rival) roll(ctx.pokemon);
-    if (stage === 'pick') renderPick(ctx);
-    else if (stage === 'fight') renderFight(ctx);
-    else renderRival(ctx);
-  }
-
-  function stop() {
-    clearTimers();
+    if (stage === 'sheet1') {
+      if (!first) {
+        location.hash = '#/lucha';
+        return;
+      }
+      renderSheet(ctx, first, 1);
+      return;
+    }
+    if (stage === 'pick2') {
+      if (!first) {
+        location.hash = '#/lucha';
+        return;
+      }
+      renderPick(ctx, 2);
+      return;
+    }
+    if (stage === 'sheet2') {
+      if (!second) {
+        location.hash = '#/lucha/elegir';
+        return;
+      }
+      renderSheet(ctx, second, 2);
+      return;
+    }
+    if (stage === 'fight') {
+      renderFight(ctx);
+      return;
+    }
+    query = '';
+    renderPick(ctx, 1);
   }
 
   window.PokeLucha = {
     show,
-    stop,
-    roll,
+    stop: clearTimers,
+    reset,
+    judge,
     bestMove,
-    simulate,
-    multiplier,
-    hasRival: () => Boolean(rival),
+    powerOf,
   };
 })();
