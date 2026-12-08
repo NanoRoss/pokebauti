@@ -186,7 +186,7 @@
     toolbar.appendChild(back);
   }
 
-  function makeCard(pokemon, eager) {
+  function createDexCard(pokemon, eager) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'poke-card';
@@ -210,7 +210,11 @@
     number.textContent = dexNo(pokemon.id);
     card.appendChild(number);
     card.appendChild(speakerSlot());
+    return card;
+  }
 
+  function makeCard(pokemon, eager) {
+    const card = createDexCard(pokemon, eager);
     card.addEventListener('click', () => {
       homeScroll = view.scrollTop;
       flash(card);
@@ -218,6 +222,45 @@
       location.hash = `#/p/${pokemon.id}`;
     });
     return card;
+  }
+
+  function mountLuchaGrid(scrollRoot, onSelect, skipId) {
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    let eagerLeft = 12;
+    REGIONS.forEach((region, regionIndex) => {
+      const next = REGIONS[regionIndex + 1];
+      const end = next ? next.start - 1 : 1025;
+      grid.appendChild(regionDivider(region));
+      for (let id = region.start; id <= end; id += 1) {
+        const pokemon = byId.get(id);
+        if (!pokemon) continue;
+        const eager = eagerLeft > 0;
+        if (eager) eagerLeft -= 1;
+        const card = createDexCard(pokemon, eager);
+        if (skipId && pokemon.id === skipId) {
+          card.disabled = true;
+          card.classList.add('is-taken');
+        } else {
+          card.addEventListener('click', () => {
+            flash(card);
+            onSelect(pokemon);
+          });
+        }
+        grid.appendChild(card);
+      }
+    });
+    scrollRoot.appendChild(grid);
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const img = entry.target;
+        if (img.dataset.src && !img.getAttribute('src')) img.src = img.dataset.src;
+        observer.unobserve(img);
+      });
+    }, { root: scrollRoot, rootMargin: '600px 0px' });
+    grid.querySelectorAll('img[data-src]').forEach((img) => observer.observe(img));
+    return () => observer.disconnect();
   }
 
   function regionDivider(region) {
@@ -615,7 +658,7 @@
     if (window.PokeLucha) PokeLucha.stop();
     clearLightbox();
     clearSearch();
-    const leavingHome = Boolean(view.querySelector('.grid'));
+    const leavingHome = Boolean(view.querySelector('.grid')) && !view.querySelector('.battle');
     const route = parseRoute();
     if (leavingHome && route.view !== 'home') homeScroll = view.scrollTop;
     if (route.view === 'detail') renderDetail(route.id, route.evo, route.foto);
@@ -632,6 +675,7 @@
         letters: LETTERS,
         flash,
         showBack: showBackButton,
+        mountGrid: mountLuchaGrid,
       });
     } else {
       if (!leavingHome) renderHome();

@@ -25,6 +25,8 @@
     'Otra vez': 'audio/phrases/otra-vez.mp3',
     'Elegí el primero': 'audio/phrases/elegi-primero.mp3',
     'Elegí el otro': 'audio/phrases/elegi-otro.mp3',
+    'Elegí el primer Pokémon': 'audio/phrases/elegi-primer-pokemon.mp3',
+    'Elegí el segundo': 'audio/phrases/elegi-segundo.mp3',
     Siguiente: 'audio/phrases/siguiente.mp3',
     'Por qué': 'audio/phrases/por-que.mp3',
     'porque es de tipo': 'audio/phrases/porque-es-de-tipo.mp3',
@@ -135,6 +137,13 @@
   let openingHold = false;
   let queuedUrl = null;
   let chain = [];
+  let seqToken = 0;
+  let seqTimers = [];
+  let seqAudios = [];
+  let audioCtx = null;
+  const trimCache = new Map();
+  const CHAIN_RATE = 1.2;
+  const CHAIN_OVERLAP = 0.045;
   let heldUtterance = null;
   let player = null;
   let wired = false;
@@ -239,7 +248,70 @@
     return player;
   }
 
+  function stopSequence() {
+    seqToken += 1;
+    seqTimers.forEach((id) => window.clearTimeout(id));
+    seqTimers = [];
+    seqAudios.forEach((audio) => {
+      try {
+        audio.pause();
+      } catch (error) {
+        /* ya cortado */
+      }
+    });
+    seqAudios = [];
+  }
+
+  function getAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    return audioCtx;
+  }
+
+  function unlockAudio() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    if (ctx.state !== 'running') ctx.resume();
+    try {
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start();
+    } catch (error) {
+      /* el contexto se abre en el próximo toque */
+    }
+  }
+
+  function loadTrim(url) {
+    if (trimCache.has(url)) return trimCache.get(url);
+    const pending = (async () => {
+      const ctx = getAudioCtx();
+      if (!ctx) return null;
+      const response = await fetch(url);
+      const bytes = await response.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(bytes.slice(0));
+      const data = decoded.getChannelData(0);
+      const threshold = 0.02;
+      let start = 0;
+      let end = data.length - 1;
+      while (start < end && Math.abs(data[start]) < threshold) start += 1;
+      while (end > start && Math.abs(data[end]) < threshold) end -= 1;
+      const pad = Math.floor(decoded.sampleRate * 0.02);
+      start = Math.max(0, start - pad);
+      end = Math.min(data.length - 1, end + pad);
+      if ((end - start) / decoded.sampleRate < 0.08) {
+        return { start: 0, end: decoded.duration };
+      }
+      return { start: start / decoded.sampleRate, end: end / decoded.sampleRate };
+    })().catch(() => null);
+    trimCache.set(url, pending);
+    return pending;
+  }
+
   function playFile(url) {
+    stopSequence();
     if (openingHold && url !== INTRO_URL) {
       queuedUrl = url;
       chain = [];
@@ -356,6 +428,19 @@
     return url ? { url, spoken } : null;
   }
 
+  function haltMain() {
+    token += 1;
+    chain = [];
+    queuedUrl = null;
+    const audio = player || document.getElementById('poke-audio');
+    if (!audio) return;
+    try {
+      audio.pause();
+    } catch (error) {
+      /* sin audio todavía */
+    }
+  }
+
   function speakChain(parts) {
     const clips = (parts || []).map(clipOf).filter(Boolean);
     if (!clips.length) return;
@@ -365,9 +450,98 @@
       chain = clips.slice(1).map((clip) => clip.url);
       return;
     }
-    chain = clips.slice(1).map((clip) => clip.url);
-    queuedUrl = null;
-    beginFile(clips[0].url);
+    stopSequence();
+    haltMain();
+    unlockAudio();
+    const mine = seqToken;
+    const rate = CHAIN_RATE;
+    const items = clips.map((clip) => {
+      const audio = new Audio(clip.url);
+      audio.preload = 'auto';
+      audio.playsInline = true;
+      audio.setAttribute('playsinline', '');
+      audio.setAttribute('webkit-playsinline', '');
+      audio.playbackRate = rate;
+      audio.preservesPitch = true;
+      audio.mozPreservesPitch = true;
+      audio.webkitPreservesPitch = true;
+      audio.src = clip.url;
+      seqAudios.push(audio);
+      return { url: clip.url, audio, trim: null };
+    });
+    const started = new Set();
+    setSpeaking(true);
+    items.forEach((item) => {
+      loadTrim(item.url).then((trim) => {
+        if (mine !== seqToken || !trim) return;
+        item.trim = trim;
+        if (!item.audio.paused && item.audio.currentTime < trim.start - 0.02) {
+          try {
+            item.audio.currentTime = trim.start;
+          } catch (error) {
+            /* todavía no hay metadata */
+          }
+        }
+      });
+    });
+
+    function begin(index) {
+      if (mine !== seqToken || started.has(index)) return;
+      started.add(index);
+      const item = items[index];
+      const audio = item.audio;
+      audio.playbackRate = rate;
+      const seek = () => {
+        if (item.trim && audio.currentTime < item.trim.start) {
+          try {
+            audio.currentTime = item.trim.start;
+          } catch (error) {
+            /* se acomoda al reproducir */
+          }
+        }
+      };
+      if (audio.readyState >= 1) seek();
+      else audio.addEventListener('loadedmetadata', seek, { once: true });
+      try {
+        audio.play();
+      } catch (error) {
+        /* el toque ya abrió el audio */
+      }
+      const schedule = () => {
+        if (mine !== seqToken) return;
+        if (!item.trim && !item.waited) {
+          item.waited = true;
+          seqTimers.push(window.setTimeout(schedule, 140));
+          return;
+        }
+        const trim = item.trim;
+        const start = trim ? trim.start : 0;
+        const end = trim ? trim.end : audio.duration;
+        if (!end) return;
+        const cursor = Math.max(audio.currentTime || 0, start);
+        const remain = Math.max(0.08, (end - cursor) / rate - CHAIN_OVERLAP);
+        if (index + 1 >= items.length) {
+          seqTimers.push(window.setTimeout(() => {
+            if (mine === seqToken) setSpeaking(false);
+          }, (remain + CHAIN_OVERLAP) * 1000 + 60));
+          return;
+        }
+        seqTimers.push(window.setTimeout(() => begin(index + 1), remain * 1000));
+      };
+      if (audio.readyState >= 1) schedule();
+      else audio.addEventListener('loadedmetadata', schedule, { once: true });
+      audio.addEventListener('ended', () => {
+        if (mine !== seqToken) return;
+        if (index + 1 < items.length) begin(index + 1);
+        else setSpeaking(false);
+      }, { once: true });
+    }
+    begin(0);
+  }
+
+  function prime(parts) {
+    const clips = (parts || []).map(clipOf).filter(Boolean);
+    clips.forEach((clip) => loadTrim(clip.url));
   }
 
   function speak(text, options) {
@@ -454,6 +628,7 @@
 
   function init() {
     ensurePlayer();
+    document.addEventListener('pointerdown', unlockAudio, { capture: true });
     tryOpeningTheme();
     try {
       if (window.speechSynthesis && window.speechSynthesis.getVoices) {
@@ -471,6 +646,7 @@
   window.PokeSpeech = {
     speak,
     speakChain,
+    prime,
     repeat,
     playIntro,
     init,
