@@ -95,9 +95,13 @@
     [/^es\b/i, /^es-/i],
   ];
 
+  const INTRO_URL = 'audio/pokebauti-intro.mp3';
   let token = 0;
   let lastSpoken = 'Poke Bauti';
-  let lastAudioUrl = 'audio/phrases/pokebauti.mp3';
+  let lastAudioUrl = INTRO_URL;
+  let introDone = false;
+  let openingHold = false;
+  let queuedUrl = null;
   let heldUtterance = null;
   let player = null;
   let wired = false;
@@ -188,12 +192,23 @@
     if (!wired) {
       wired = true;
       player.addEventListener('playing', () => setSpeaking(true));
-      player.addEventListener('ended', () => setSpeaking(false));
+      player.addEventListener('ended', () => {
+        setSpeaking(false);
+        if (!queuedUrl) return;
+        const next = queuedUrl;
+        queuedUrl = null;
+        playFile(next);
+      });
     }
     return player;
   }
 
   function playFile(url) {
+    if (openingHold && url !== INTRO_URL) {
+      queuedUrl = url;
+      return;
+    }
+    queuedUrl = null;
     const mine = ++token;
     const audio = ensurePlayer();
     lastAudioUrl = url;
@@ -318,8 +333,58 @@
     return SPEECH_BY_ID[pokemon.id] || pokemon.name;
   }
 
+  function playIntro() {
+    introDone = true;
+    openingHold = false;
+    queuedUrl = null;
+    playFile(INTRO_URL);
+  }
+
+  function armIntroGesture() {
+    const once = () => {
+      if (introDone) return;
+      introDone = true;
+      openingHold = true;
+      playFile(INTRO_URL);
+      window.setTimeout(() => {
+        openingHold = false;
+      }, 0);
+      document.removeEventListener('pointerdown', once, true);
+      document.removeEventListener('touchstart', once, true);
+    };
+    document.addEventListener('pointerdown', once, { capture: true });
+    document.addEventListener('touchstart', once, { capture: true });
+  }
+
+  function tryOpeningTheme() {
+    const audio = ensurePlayer();
+    audio.muted = false;
+    audio.volume = 1;
+    audio.src = INTRO_URL;
+    audio.setAttribute('data-src', INTRO_URL);
+    lastAudioUrl = INTRO_URL;
+    let pending;
+    try {
+      pending = audio.play();
+    } catch (error) {
+      armIntroGesture();
+      return;
+    }
+    if (pending && typeof pending.then === 'function') {
+      pending.then(() => {
+        introDone = true;
+        setSpeaking(true);
+      }).catch(() => {
+        if (!introDone) armIntroGesture();
+      });
+    } else {
+      introDone = true;
+    }
+  }
+
   function init() {
     ensurePlayer();
+    tryOpeningTheme();
     try {
       if (window.speechSynthesis && window.speechSynthesis.getVoices) {
         window.speechSynthesis.getVoices();
@@ -336,6 +401,7 @@
   window.PokeSpeech = {
     speak,
     repeat,
+    playIntro,
     init,
     rankVoices,
     speechForPokemon,

@@ -389,11 +389,11 @@
 
   document.getElementById('logo').addEventListener('click', (event) => {
     flash(event.currentTarget);
-    PokeSpeech.speak('PokeBauti');
+    PokeSpeech.playIntro();
   });
   document.getElementById('lens').addEventListener('click', (event) => {
     flash(event.currentTarget);
-    PokeSpeech.speak('PokeBauti');
+    PokeSpeech.playIntro();
   });
   document.getElementById('replay').addEventListener('click', (event) => {
     flash(event.currentTarget);
