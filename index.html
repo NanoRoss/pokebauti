@@ -16,8 +16,8 @@
   <title>POKEBAUTI</title>
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="manifest" href="manifest.webmanifest?v=8">
-  <link rel="stylesheet" href="css/styles.css?v=8">
+  <link rel="manifest" href="manifest.webmanifest?v=9">
+  <link rel="stylesheet" href="css/styles.css?v=9">
 </head>
 <body>
   <audio id="poke-audio" playsinline webkit-playsinline preload="auto" aria-hidden="true"></audio>
@@ -35,7 +35,7 @@
         <button type="button" class="logo" id="logo">PokeBauti</button>
       </div>
       <div class="header-tools">
-        <button type="button" class="tool-btn lucha" id="lucha" disabled aria-disabled="true">
+        <button type="button" class="tool-btn lucha" id="lucha">
           <span class="icon-slot">
             <svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 38 34 8M14 8 40 38" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="8" r="3" fill="currentColor"/><circle cx="14" cy="8" r="3" fill="currentColor"/></svg>
           </span>
@@ -54,17 +54,6 @@
       <div class="screen-toolbar" id="toolbar" hidden></div>
       <div class="screen-body" id="view"></div>
     </main>
-    <footer class="dex-bottom">
-      <div class="grille" aria-hidden="true"></div>
-      <button type="button" class="replay" id="replay" aria-label="Otra vez">
-        <span class="icon-slot">
-          <svg class="ico" viewBox="0 0 48 48" aria-hidden="true">
-            <path fill="currentColor" d="M7 18h8l11-9v30L15 30H7z"/>
-            <path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" d="M32 16.5c4 3 4 12 0 15M37.5 11c6.5 5 6.5 21 0 26"/>
-          </svg>
-        </span>
-      </button>
-    </footer>
   </div>
   <script>
     if ('serviceWorker' in navigator) {
@@ -73,9 +62,10 @@
       });
     }
   </script>
-  <script src="data/pokedex.js?v=8"></script>
-  <script src="js/icons.js?v=8"></script>
-  <script src="js/speech.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="data/pokedex.js?v=9"></script>
+  <script src="js/icons.js?v=9"></script>
+  <script src="js/speech.js?v=9"></script>
+  <script src="js/lucha.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

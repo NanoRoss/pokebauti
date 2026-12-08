@@ -272,7 +272,7 @@ button:active {
   min-height: 0;
   min-width: 0;
   max-width: 100%;
-  margin: 0 12px;
+  margin: 0 12px 14px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1053,7 +1053,7 @@ button:active {
   }
 
   .poke-no { font-size: 10px; }
-  .screen { margin: 0 16px; }
+  .screen { margin: 0 16px 16px; }
   .screen-body { padding: 12px; }
 }
 
@@ -1084,7 +1084,7 @@ button:active {
 
 @media (max-width: 480px) {
   .matchup-label { font-size: 1.05rem; }
-  .screen { margin: 0 8px; }
+  .screen { margin: 0 8px 10px; }
   .screen-body { padding: 8px; }
   .dex-top { padding: 8px 4px 2px 10px; }
   .lens { width: 60px; height: 60px; }
@@ -1238,6 +1238,338 @@ button:active {
   .search-card-name { font-size: 0.95rem; }
 }
 
+.screen-body:has(.lucha) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lucha {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lucha-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.lucha-hero img {
+  width: min(46vw, 30dvh, 280px);
+  height: auto;
+  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.25));
+}
+
+.lucha-name {
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  color: var(--yellow);
+  -webkit-text-stroke: 3px #2d6cc0;
+  paint-order: stroke fill;
+  line-height: 1;
+}
+
+.lucha-go,
+.lucha-again {
+  min-height: 56px;
+  border-radius: 16px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: clamp(1.2rem, 3vw, 1.8rem);
+  box-shadow: 0 4px 0 #a36f00;
+  flex: none;
+}
+
+.lucha-pick {
+  gap: 6px;
+}
+
+.lucha-input {
+  flex: none;
+  min-height: 52px;
+  font-size: 1.7rem;
+  box-shadow: inset 0 0 0 3px var(--yellow);
+}
+
+.lucha-keys {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  flex: none;
+}
+
+.lucha-key {
+  min-height: 42px;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: 1.35rem;
+  padding: 0 2px;
+}
+
+.lucha-key.wide {
+  grid-column: span 3;
+  font-size: 1rem;
+}
+
+.lucha-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.lucha-suggest,
+.lucha-results {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.lucha-suggest {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  overflow: visible;
+}
+
+.lucha-rival {
+  overflow: auto;
+}
+
+.lucha-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  align-content: start;
+}
+
+.lucha-choice {
+  min-height: 112px;
+  aspect-ratio: auto;
+  width: auto;
+  min-width: 0;
+}
+
+.lucha-results .lucha-choice {
+  flex: none;
+  width: auto;
+}
+
+.lucha-results .lucha-choice-name {
+  white-space: normal;
+}
+
+.lucha-choice img {
+  width: 78%;
+  height: 68%;
+  object-fit: contain;
+}
+
+.lucha-choice-name {
+  font-size: clamp(0.68rem, 2.2vw, 1.05rem);
+  text-align: center;
+  color: var(--ink);
+  line-height: 1.05;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.lucha-sorpresa {
+  width: auto;
+  min-width: 0;
+  min-height: 112px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 30%, #fff1a8, var(--yellow) 55%, #e2a400);
+  color: var(--ink);
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: 1.15rem;
+  box-shadow: inset 0 0 0 3px #17324d, 0 3px 0 #0c1b2b;
+}
+
+.lucha-sorpresa::before {
+  content: "?";
+  display: block;
+  font-size: 2.6rem;
+  line-height: 1;
+  color: #2d6cc0;
+}
+
+.lucha-fight {
+  position: relative;
+}
+
+.lucha-arena {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.lucha-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lucha-art img {
+  width: min(34vw, 36dvh, 280px);
+  height: auto;
+  transition: transform 0.35s ease, opacity 0.5s ease, filter 0.5s ease;
+}
+
+.is-mine .lucha-art img {
+  filter: drop-shadow(0 0 0 0) drop-shadow(0 6px 0 rgba(0, 0, 0, 0.2));
+}
+
+.is-rival .lucha-art img {
+  transform: scaleX(-1);
+}
+
+.hp {
+  width: min(100%, 180px);
+  height: 16px;
+  border-radius: 999px;
+  background: #0c1520;
+  box-shadow: inset 0 0 0 3px #1d3557;
+  overflow: hidden;
+}
+
+.hp > span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #3ddc6e;
+  transition: width 0.45s ease;
+}
+
+.hp.mid > span { background: #ffd60a; }
+.hp.low > span { background: #ff4d4d; }
+
+.lucha-vs {
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  color: var(--yellow);
+  -webkit-text-stroke: 4px #2d6cc0;
+  paint-order: stroke fill;
+  line-height: 1;
+}
+
+.lucha-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 16px;
+}
+
+.lucha-flash.is-on {
+  animation: lucha-flash 0.45s ease-out;
+}
+
+.lucha-burst {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px currentColor);
+  animation: lucha-burst 0.65s ease-out forwards;
+}
+
+.lucha-burst.is-super { width: 84px; height: 84px; margin-left: -42px; }
+.lucha-burst.is-miss { opacity: 0.45; }
+
+.lucha-side.is-hit .lucha-art img { animation: lucha-shake 0.42s linear; }
+.lucha-side.is-lunge .lucha-art img { animation: lucha-lunge 0.35s ease; }
+.lucha-side.is-champ .lucha-art img {
+  animation: lucha-jump 0.7s ease-in-out infinite;
+  filter: drop-shadow(0 0 16px #ffe566);
+}
+.lucha-side.is-faint .lucha-art img {
+  opacity: 0.28;
+  filter: grayscale(1);
+  transform: scale(0.9);
+}
+.is-rival.is-lunge .lucha-art img { animation-name: lucha-lunge-back; }
+.is-rival.is-faint .lucha-art img { transform: scaleX(-1) scale(0.9); }
+
+.lucha-star {
+  position: absolute;
+  top: 42%;
+  color: var(--yellow);
+  font-size: 1.5rem;
+  pointer-events: none;
+  animation: lucha-star 1s ease-out forwards;
+}
+
+@keyframes lucha-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px) rotate(-4deg); }
+  75% { transform: translateX(8px) rotate(4deg); }
+}
+
+@keyframes lucha-lunge {
+  50% { transform: translateX(18px) scale(1.06); }
+}
+
+@keyframes lucha-lunge-back {
+  50% { transform: scaleX(-1) translateX(18px) scale(1.06); }
+}
+
+@keyframes lucha-jump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-16px) scale(1.08); }
+}
+
+@keyframes lucha-flash {
+  0% { opacity: 0.0; }
+  30% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+
+@keyframes lucha-burst {
+  0% { transform: scale(0.3); opacity: 0; }
+  30% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+@keyframes lucha-star {
+  to { transform: translateY(-90px) scale(1.3); opacity: 0; }
+}
+
+@media (min-width: 700px) {
+  .lucha-hero img { width: min(34vw, 34dvh, 340px); }
+  .lucha-art img { width: min(30vw, 40dvh, 320px); }
+  .lucha-key { min-height: 52px; font-size: 1.8rem; }
+  .lucha-key.wide { font-size: 1.25rem; }
+  .lucha-input { font-size: 2.2rem; min-height: 64px; }
+  .hp { height: 20px; width: min(100%, 240px); }
+}
+
+@media (max-height: 500px) {
+  .lucha-hero img { width: min(24vw, 28dvh, 140px); }
+  .lucha-art img { width: min(20vw, 26dvh, 130px); }
+  .lucha-key { min-height: 32px; font-size: 1.05rem; }
+  .lucha-input { min-height: 40px; font-size: 1.3rem; }
+  .lucha-go, .lucha-again { min-height: 44px; }
+  .hp { height: 12px; }
+  .lucha-vs { font-size: 1.6rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lens.is-speaking,
   .lens.is-speaking::after {
@@ -1250,5 +1582,14 @@ button:active {
       0 0 0 5px #f4f7fb,
       0 0 0 9px #1b1b1b,
       0 0 18px 6px #9ad0ff;
+  }
+
+  .lucha-side.is-hit .lucha-art img,
+  .lucha-side.is-lunge .lucha-art img,
+  .lucha-side.is-champ .lucha-art img,
+  .lucha-flash.is-on,
+  .lucha-burst,
+  .lucha-star {
+    animation: none;
   }
 }

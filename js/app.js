@@ -53,6 +53,9 @@
   function parseRoute() {
     const hash = decodeURIComponent(location.hash || '').replace(/^#/, '') || '/';
     if (hash === '/buscar') return { view: 'search' };
+    if (hash === '/lucha' || hash === '/lucha/') return { view: 'lucha', stage: 'rival' };
+    if (hash === '/lucha/elegir') return { view: 'lucha', stage: 'pick' };
+    if (hash === '/lucha/pelea') return { view: 'lucha', stage: 'fight' };
     const match = hash.match(/^\/p\/(\d+)(\/evo)?(\/foto)?\/?$/);
     if (!match) return { view: 'home' };
     const id = Number(match[1]);
@@ -607,13 +610,28 @@
   }
 
   function render() {
+    if (window.PokeLucha) PokeLucha.stop();
     clearLightbox();
     clearSearch();
     const leavingHome = Boolean(view.querySelector('.grid'));
     const route = parseRoute();
     if (leavingHome && route.view !== 'home') homeScroll = view.scrollTop;
     if (route.view === 'detail') renderDetail(route.id, route.evo, route.foto);
-    else {
+    else if (route.view === 'lucha') {
+      view.textContent = '';
+      PokeLucha.show(route.stage, {
+        view,
+        pokemon: data.pokemon,
+        byId,
+        typeById,
+        typeChip,
+        matchupRow,
+        fold,
+        letters: LETTERS,
+        flash,
+        showBack: showBackButton,
+      });
+    } else {
       if (!leavingHome) renderHome();
       else if (route.view === 'home') {
         view.scrollTop = homeScroll;
@@ -635,9 +653,11 @@
     PokeSpeech.speak('Buscar');
     location.hash = '#/buscar';
   });
-  document.getElementById('replay').addEventListener('click', (event) => {
+  document.getElementById('lucha').addEventListener('click', (event) => {
     flash(event.currentTarget);
-    PokeSpeech.repeat();
+    PokeLucha.roll(data.pokemon);
+    if ((location.hash || '') === '#/lucha') render();
+    else location.hash = '#/lucha';
   });
 
   PokeSpeech.init();

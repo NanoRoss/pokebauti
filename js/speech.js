@@ -17,6 +17,12 @@
     Buscar: 'audio/phrases/buscar.mp3',
     Borrar: 'audio/phrases/borrar.mp3',
     Limpiar: 'audio/phrases/limpiar.mp3',
+    'Tu rival es': 'audio/phrases/tu-rival-es.mp3',
+    'Elegí tu Pokémon': 'audio/phrases/elegi.mp3',
+    'A luchar': 'audio/phrases/a-luchar.mp3',
+    'Ganó': 'audio/phrases/gano.mp3',
+    Sorpresa: 'audio/phrases/sorpresa.mp3',
+    'Otra vez': 'audio/phrases/otra-vez.mp3',
     Kanto: 'audio/regions/kanto.mp3',
     Johto: 'audio/regions/johto.mp3',
     Hoenn: 'audio/regions/hoenn.mp3',
@@ -114,6 +120,7 @@
   let introDone = false;
   let openingHold = false;
   let queuedUrl = null;
+  let chain = [];
   let heldUtterance = null;
   let player = null;
   let wired = false;
@@ -206,10 +213,13 @@
       player.addEventListener('playing', () => setSpeaking(true));
       player.addEventListener('ended', () => {
         setSpeaking(false);
-        if (!queuedUrl) return;
-        const next = queuedUrl;
-        queuedUrl = null;
-        playFile(next);
+        if (queuedUrl) {
+          const next = queuedUrl;
+          queuedUrl = null;
+          beginFile(next);
+          return;
+        }
+        if (chain.length) beginFile(chain.shift());
       });
     }
     return player;
@@ -218,9 +228,15 @@
   function playFile(url) {
     if (openingHold && url !== INTRO_URL) {
       queuedUrl = url;
+      chain = [];
       return;
     }
+    chain = [];
     queuedUrl = null;
+    beginFile(url);
+  }
+
+  function beginFile(url) {
     const mine = ++token;
     const audio = ensurePlayer();
     lastAudioUrl = url;
@@ -316,10 +332,34 @@
     }
   }
 
+  function clipOf(part) {
+    const opts = part.options || {};
+    const raw = String(part.text || '').trim();
+    const spoken = opts.spoken || speechText(raw, opts);
+    if (opts.audio) return { url: opts.audio, spoken: spoken || raw || opts.audio };
+    if (!raw && !opts.pokemonId) return null;
+    const url = audioUrl(raw, opts);
+    return url ? { url, spoken } : null;
+  }
+
+  function speakChain(parts) {
+    const clips = (parts || []).map(clipOf).filter(Boolean);
+    if (!clips.length) return;
+    lastSpoken = clips[clips.length - 1].spoken || lastSpoken;
+    if (openingHold) {
+      queuedUrl = clips[0].url;
+      chain = clips.slice(1).map((clip) => clip.url);
+      return;
+    }
+    chain = clips.slice(1).map((clip) => clip.url);
+    queuedUrl = null;
+    beginFile(clips[0].url);
+  }
+
   function speak(text, options) {
     const opts = options || {};
     const raw = String(text || '').trim();
-    if (!raw && !opts.pokemonId) return;
+    if (!raw && !opts.pokemonId && !opts.audio) return;
     const spoken = opts.spoken || speechText(raw, opts);
     if (!spoken && !opts.audio) return;
     lastSpoken = spoken || raw;
@@ -416,6 +456,7 @@
 
   window.PokeSpeech = {
     speak,
+    speakChain,
     repeat,
     playIntro,
     init,
