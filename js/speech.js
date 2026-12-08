@@ -163,6 +163,7 @@
     document.body.classList.toggle('is-speaking', on);
     const lens = document.getElementById('lens');
     if (lens) lens.classList.toggle('is-speaking', on);
+    duckBattle(on);
   }
 
   function normalizeLang(lang) {
@@ -261,6 +262,7 @@
       }
     });
     seqAudios = [];
+    setSpeaking(false);
   }
 
   function getAudioCtx() {
@@ -268,6 +270,118 @@
     if (!Ctx) return null;
     if (!audioCtx) audioCtx = new Ctx();
     return audioCtx;
+  }
+
+  // LOOPSTART/LOOPLENGTH del tema (44100 Hz): la intro suena una vez y después gira.
+  const BATTLE_URL = 'audio/music/lucha.mp3';
+  const BATTLE_LOOP_START = 1845855 / 44100;
+  const BATTLE_LOOP_END = (1845855 + 1382093) / 44100;
+  const BATTLE_NORMAL = 0.5;
+  const BATTLE_DUCK = 0.05;
+  const BATTLE_FADE = 0.16;
+  let battleBuffer = null;
+  let battleSource = null;
+  let battleGain = null;
+  let battleWanted = false;
+  let battleLoading = false;
+  let battleStarts = 0;
+
+  function rampGain(target) {
+    const ctx = audioCtx;
+    if (!battleGain || !ctx) return;
+    const now = ctx.currentTime;
+    const current = battleGain.gain.value;
+    battleGain.gain.cancelScheduledValues(now);
+    if (Math.abs(current - target) < 0.008) {
+      battleGain.gain.value = target;
+      return;
+    }
+    battleGain.gain.setValueAtTime(current, now);
+    battleGain.gain.linearRampToValueAtTime(target, now + BATTLE_FADE);
+  }
+
+  function duckBattle(on) {
+    rampGain(on ? BATTLE_DUCK : BATTLE_NORMAL);
+  }
+
+  function stopBattleSource() {
+    if (!battleSource) return;
+    try {
+      battleSource.stop();
+    } catch (error) {
+      /* ya estaba parado */
+    }
+    try {
+      battleSource.disconnect();
+    } catch (error) {
+      /* sin conexión */
+    }
+    battleSource = null;
+  }
+
+  function armBattleSource(buffer) {
+    const ctx = audioCtx;
+    if (!ctx || !battleWanted || battleSource) return;
+    if (!battleGain) {
+      battleGain = ctx.createGain();
+      battleGain.connect(ctx.destination);
+    }
+    const speaking = document.body.classList.contains('is-speaking');
+    battleGain.gain.cancelScheduledValues(ctx.currentTime);
+    battleGain.gain.value = speaking ? BATTLE_DUCK : BATTLE_NORMAL;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const loopEnd = Math.min(BATTLE_LOOP_END, buffer.duration - 0.02);
+    if (loopEnd > BATTLE_LOOP_START + 0.5) {
+      src.loopStart = BATTLE_LOOP_START;
+      src.loopEnd = loopEnd;
+    }
+    src.connect(battleGain);
+    src.start(0);
+    battleSource = src;
+    battleStarts += 1;
+  }
+
+  function startBattleMusic() {
+    battleWanted = true;
+    if (battleSource || battleLoading) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    if (ctx.state !== 'running') ctx.resume();
+    if (battleBuffer) {
+      armBattleSource(battleBuffer);
+      return;
+    }
+    battleLoading = true;
+    fetch(BATTLE_URL)
+      .then((response) => response.arrayBuffer())
+      .then((bytes) => ctx.decodeAudioData(bytes.slice(0)))
+      .then((buffer) => {
+        battleBuffer = buffer;
+        battleLoading = false;
+        armBattleSource(buffer);
+      })
+      .catch(() => {
+        battleLoading = false;
+      });
+  }
+
+  function stopBattleMusic() {
+    battleWanted = false;
+    stopBattleSource();
+  }
+
+  function battleInfo() {
+    return {
+      on: battleWanted,
+      playing: Boolean(battleSource),
+      level: battleGain ? battleGain.gain.value : 0,
+      loop: battleSource ? battleSource.loop : false,
+      loopStart: battleSource ? battleSource.loopStart : 0,
+      loopEnd: battleSource ? battleSource.loopEnd : 0,
+      starts: battleStarts,
+    };
   }
 
   function unlockAudio() {
@@ -655,5 +769,8 @@
     speechForPokemon,
     isIOS,
     ensurePlayer,
+    startBattleMusic,
+    stopBattleMusic,
+    battleInfo,
   };
 })();

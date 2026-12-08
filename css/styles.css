@@ -1534,6 +1534,36 @@ body.is-battle .screen {
   text-overflow: ellipsis;
 }
 
+.power-stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  max-width: 100%;
+}
+
+.power-stars .star {
+  color: #5c5360;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.power-stars .star.is-on {
+  color: #ffcb05;
+  text-shadow: 0 1px 0 #8a5a00;
+}
+
+.legend-badge {
+  margin-left: 3px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: #6f35fc;
+  color: #fff;
+  font-size: 0.55rem;
+  line-height: 1.1;
+}
+
 .slot-types {
   display: flex;
   gap: 3px;

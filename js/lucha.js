@@ -238,13 +238,37 @@
     };
   }
 
+  function starsOf(mon) {
+    const bst = baseOf(mon).bst;
+    if (bst < 300) return 1;
+    if (bst < 400) return 2;
+    if (bst < 500) return 3;
+    if (bst < 580) return 4;
+    return 5;
+  }
+
+  function fightFactor(chartMult) {
+    if (chartMult > 1) return 1.5;
+    if (chartMult === 0) return 0.25;
+    if (chartMult < 1) return 0.5;
+    return 1;
+  }
+
   function threat(attacker, defender) {
     const move = bestMove(attacker, defender);
     const power = powerOf(attacker);
     const st = baseOf(attacker);
-    if (move.mult === 0) return { move, power, st, score: 0 };
-    const statFactor = 0.8 + 0.2 * Math.min(1.4, st.bst / 500);
-    return { move, power, st, score: move.mult * statFactor };
+    const stars = starsOf(attacker);
+    let typeMult = fightFactor(move.mult);
+    return { move, power, st, stars, chart: move.mult, typeMult, score: stars * typeMult };
+  }
+
+  function settleScores(ta, tb, a, b) {
+    const mono = a.types.length === 1 && b.types.length === 1;
+    if (mono && ta.chart > 1 && tb.chart > 0 && tb.chart < 1) tb.typeMult = 1;
+    if (mono && tb.chart > 1 && ta.chart > 0 && ta.chart < 1) ta.typeMult = 1;
+    ta.score = ta.stars * ta.typeMult;
+    tb.score = tb.stars * tb.typeMult;
   }
 
   function sameLine(a, b) {
@@ -309,6 +333,7 @@
     let loser = b;
     let winT = ta;
     let loseT = tb;
+    settleScores(ta, tb, a, b);
     const bBetter = tb.score !== ta.score
       ? tb.score > ta.score
       : (tb.st.bst !== ta.st.bst
@@ -332,88 +357,78 @@
     };
   }
 
+  const STAR_WORD = ['', 'una estrella', 'dos estrellas', 'tres estrellas', 'cuatro estrellas', 'cinco estrellas'];
+
   function explain(winner, loser, winT, loseT) {
     const audio = [part('Ganó'), part(winner.name, { pokemonId: winner.id })];
-    const immune = loseT.move.mult === 0 ? immunePair(loser, winner) : null;
-    const evolved = sameLine(winner, loser) && winT.power - loseT.power >= 0.9;
-    const notes = statNotes(winT, loseT);
-    const clearType = winT.move.mult >= 2 && winT.move.mult > loseT.move.mult;
-    const variant = (winner.id * 5 + loser.id) % 2;
+    const wStars = winT.stars;
+    const lStars = loseT.stars;
+    const ratio = loseT.score > 0 ? winT.score / loseT.score : 99;
+    const close = ratio <= 1.35;
+    const typeEdge = winT.typeMult > loseT.typeMult && winT.chart > 1;
+    const walled = loseT.chart === 0 && winT.chart > 0;
 
-    if (immune && IMMUNE_LINE[`${immune.attack}-${immune.defend}`]) {
-      const line = IMMUNE_LINE[`${immune.attack}-${immune.defend}`];
-      const hit = HIT_LINE[immune.attack] || HIT_LINE.normal;
-      const text = `Ganó ${winner.name} porque ${line}. ${loser.name} ${hit}.`;
-      audio.push(part('', { audio: IMMUNE_AUDIO[`${immune.attack}-${immune.defend}`] }));
+    if (walled) {
+      const pair = immunePair(loser, winner);
+      const key = pair ? `${pair.attack}-${pair.defend}` : '';
+      const line = IMMUNE_LINE[key] || 'no le puede pegar';
+      const hit = HIT_LINE[(pair && pair.attack) || loser.types[0]] || HIT_LINE.normal;
+      const text = `Ganó ${winner.name} porque ${line}. ${loser.name} ${hit}. ${winner.name} tiene ${STAR_WORD[wStars]}.`;
+      if (IMMUNE_AUDIO[key]) audio.push(part('', { audio: IMMUNE_AUDIO[key] }));
       audio.push(part(loser.name, { pokemonId: loser.id }));
-      audio.push(part('', { audio: `audio/phrases/hit-${immune.attack}.mp3` }));
+      audio.push(part('', { audio: `audio/phrases/hit-${(pair && pair.attack) || 'normal'}.mp3` }));
+      audio.push(part(winner.name, { pokemonId: winner.id }));
+      audio.push(part('', { audio: `audio/phrases/stars-${wStars}.mp3` }));
       return { reason: 'immune', text, audio };
     }
 
-    if (winT.score === loseT.score && winT.st.bst === loseT.st.bst && winT.move.mult === loseT.move.mult) {
-      audio.push(part('Están igual de fuertes'));
-      return { reason: 'tie', text: `Ganó ${winner.name}. Están igual de fuertes.`, audio };
-    }
-
-    if (clearType) {
+    if (typeEdge) {
       const attack = winT.move.type;
       const defend = weakSpot(attack, loser);
-      const attackArt = art(attack);
-      const defendArt = art(defend);
       const attackName = TYPE_NAME[attack];
       const defendName = TYPE_NAME[defend];
       const metaphor = META[`${attack}-${defend}`];
-      let text = `Ganó ${winner.name} porque es de tipo ${attackName}, y ${attackArt} ${attackName} le gana ${defendArt === 'la' ? 'a la' : 'al'} ${defendName}.`;
+      let text = `Ganó ${winner.name} porque tiene ventaja de tipo: ${art(attack)} ${attackName} le gana ${art(defend) === 'la' ? 'a la' : 'al'} ${defendName}.`;
       if (metaphor) text += ` ${metaphor}`;
-      text += ` ${loser.name} es de tipo ${defendName} y pierde con ${attackArt} ${attackName}.`;
+      text += ` ${winner.name} tiene ${STAR_WORD[wStars]} y ${loser.name} tiene ${STAR_WORD[lStars]}.`;
+      text += close ? ' Y por poco le gana.' : ' La ventaja de tipo le alcanza.';
+      audio.push(part('', { audio: 'audio/phrases/ventaja-tipo.mp3' }));
       audio.push(part('', { audio: `audio/phrases/why/${attack}-${defend}.mp3` }));
-      if (notes[0] && notes[0].ratio >= 1.55 && variant === 1) {
-        text += ` Y ${notes[0].label}.`;
-        audio.push(part('', { audio: notes[0].extra }));
-      }
+      if (metaphor) audio.push(part('', { audio: `audio/phrases/meta-${attack}-${defend}.mp3` }));
+      audio.push(part(winner.name, { pokemonId: winner.id }));
+      audio.push(part('', { audio: `audio/phrases/stars-${wStars}.mp3` }));
       audio.push(part(loser.name, { pokemonId: loser.id }));
-      audio.push(part('', { audio: `audio/phrases/why/${attack}-${defend}-fin.mp3` }));
+      audio.push(part('', { audio: `audio/phrases/stars-${lStars}.mp3` }));
+      audio.push(part('', { audio: close ? 'audio/phrases/por-poco.mp3' : 'audio/phrases/ventaja-alcanza.mp3' }));
       return { reason: 'type', text, audio };
     }
 
-    if (winT.st.legend && !loseT.st.legend && winT.st.bst > loseT.st.bst) {
-      const extra = notes[0];
-      const text = extra
-        ? `Ganó ${winner.name} porque es legendario y ${extra.label}. ${loser.name} no pudo ganarle.`
-        : `Ganó ${winner.name} porque es legendario. ${loser.name} no pudo ganarle.`;
-      audio.push(part('', { audio: 'audio/phrases/porque-legendario.mp3' }));
-      if (extra) audio.push(part('', { audio: extra.extra }));
-      audio.push(part(loser.name, { pokemonId: loser.id }));
-      audio.push(part('', { audio: 'audio/phrases/no-pudo.mp3' }));
-      return { reason: 'legend', text, audio };
-    }
-
-    const top = notes.slice(0, 2);
-    const bits = [];
-    if (evolved && top.length) {
-      bits.push('está más evolucionado');
-      audio.push(part('', { audio: 'audio/phrases/porque-evo.mp3' }));
-    }
-    top.forEach((note, index) => {
-      bits.push(note.label);
-      audio.push(part('', { audio: index === 0 && !evolved ? note.audio : note.extra }));
-    });
-    if (!bits.length && evolved) {
-      bits.push('está más evolucionado');
-      audio.push(part('', { audio: 'audio/phrases/porque-evo.mp3' }));
-    }
-    if (!bits.length) {
-      bits.push('es más fuerte');
-      audio.push(part('', { audio: 'audio/phrases/porque-fuerte.mp3' }));
-    }
-    const joined = bits.length === 1
-      ? bits[0]
-      : `${bits.slice(0, -1).join(', ')} y ${bits[bits.length - 1]}`;
-    const end = top[0] && top[0].key === 'speed' && variant === 0 ? 'no lo alcanzó' : 'no pudo ganarle';
-    const text = `Ganó ${winner.name} porque ${joined}. ${loser.name} ${end}.`;
+    const text = `Ganó ${winner.name} porque es mucho más fuerte. Tiene ${STAR_WORD[wStars]}. ${loser.name} tiene ${STAR_WORD[lStars]}.`;
+    audio.push(part('', { audio: 'audio/phrases/mucho-mas-fuerte.mp3' }));
+    audio.push(part('', { audio: `audio/phrases/stars-${wStars}.mp3` }));
     audio.push(part(loser.name, { pokemonId: loser.id }));
-    audio.push(part('', { audio: end.startsWith('no lo') ? 'audio/phrases/no-alcanzo.mp3' : 'audio/phrases/no-pudo.mp3' }));
-    return { reason: evolved ? 'stage' : 'stats', text, audio };
+    audio.push(part('', { audio: `audio/phrases/stars-${lStars}.mp3` }));
+    return { reason: wStars > lStars ? 'power' : 'stats', text, audio };
+  }
+
+  function starsRow(mon) {
+    const n = starsOf(mon);
+    const legend = baseOf(mon).legend && n === 5;
+    const row = document.createElement('div');
+    row.className = 'power-stars';
+    for (let i = 1; i <= 5; i += 1) {
+      const star = document.createElement('span');
+      star.className = i <= n ? 'star is-on' : 'star';
+      star.textContent = '★';
+      row.appendChild(star);
+    }
+    if (legend) {
+      const badge = document.createElement('span');
+      badge.className = 'legend-badge';
+      badge.textContent = 'Legendario';
+      row.appendChild(badge);
+    }
+    return row;
   }
 
   function saySheet(mon) {
@@ -714,7 +729,7 @@
     const name = document.createElement('div');
     name.className = 'lucha-name';
     name.textContent = mon.name;
-    box.append(artBox, hp, name);
+    box.append(artBox, hp, name, starsRow(mon));
     return box;
   }
 
@@ -973,6 +988,7 @@
           });
         }
         slot.append(label, photo, name, types);
+        if (mon) slot.appendChild(starsRow(mon));
         if (mon) slot.appendChild(slotMatch(mon));
         slot.addEventListener('click', () => {
           ctx.flash(slot);
@@ -1062,6 +1078,7 @@
 
     function assign(mon) {
       if (otherId() === mon.id) return;
+      find.hidden = true;
       if (focusSlot === 1) first = mon;
       else second = mon;
       const filled = focusSlot;

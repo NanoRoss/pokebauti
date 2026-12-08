@@ -662,6 +662,8 @@
     const route = parseRoute();
     document.body.classList.toggle('is-battle', route.view === 'lucha');
     syncModeButton(route.view === 'lucha');
+    if (route.view === 'lucha') PokeSpeech.startBattleMusic();
+    else PokeSpeech.stopBattleMusic();
     if (leavingHome && route.view !== 'home') homeScroll = view.scrollTop;
     if (route.view === 'detail') renderDetail(route.id, route.evo, route.foto);
     else if (route.view === 'lucha') {
