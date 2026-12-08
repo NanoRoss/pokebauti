@@ -27,11 +27,52 @@
 
   function parseRoute() {
     const hash = decodeURIComponent(location.hash || '').replace(/^#/, '');
-    const match = hash.match(/^\/p\/(\d+)(\/evo)?\/?$/);
+    const match = hash.match(/^\/p\/(\d+)(\/evo)?(\/foto)?\/?$/);
     if (!match) return { view: 'home' };
     const id = Number(match[1]);
     if (!byId.has(id)) return { view: 'home' };
-    return { view: 'detail', id, evo: Boolean(match[2]) };
+    return { view: 'detail', id, evo: Boolean(match[2]), foto: Boolean(match[3]) };
+  }
+
+  function clearLightbox() {
+    const open = document.getElementById('lightbox');
+    if (open) open.remove();
+  }
+
+  function closeFoto(pokemonId, evoOpen) {
+    location.hash = `#/p/${pokemonId}${evoOpen ? '/evo' : ''}`;
+  }
+
+  function showLightbox(pokemon, evoOpen) {
+    clearLightbox();
+    const root = document.createElement('div');
+    root.id = 'lightbox';
+    root.className = 'lightbox';
+
+    const backdrop = document.createElement('button');
+    backdrop.type = 'button';
+    backdrop.className = 'lightbox-backdrop';
+    backdrop.setAttribute('aria-label', 'Cerrar');
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'lightbox-close';
+    close.setAttribute('aria-label', 'Cerrar');
+    close.appendChild(iconSlot(PokeIcons.back));
+
+    const figure = document.createElement('div');
+    figure.className = 'lightbox-figure';
+    const img = document.createElement('img');
+    img.src = pokemon.image;
+    img.alt = pokemon.name;
+    figure.appendChild(img);
+
+    const shut = () => closeFoto(pokemon.id, evoOpen);
+    backdrop.addEventListener('click', shut);
+    close.addEventListener('click', shut);
+
+    root.append(backdrop, figure, close);
+    document.body.appendChild(root);
   }
 
   function flash(node) {
@@ -247,14 +288,14 @@
     return panel;
   }
 
-  function renderDetail(id, evoOpen) {
+  function renderDetail(id, evoOpen, fotoOpen) {
     const pokemon = byId.get(id);
     showBackButton();
     view.textContent = '';
     view.scrollTop = 0;
 
     const detail = document.createElement('article');
-    detail.className = 'detail';
+    detail.className = evoOpen ? 'detail' : 'detail is-fit';
     detail.dataset.id = String(pokemon.id);
 
     const top = document.createElement('div');
@@ -278,6 +319,8 @@
     hero.addEventListener('click', () => {
       flash(hero);
       PokeSpeech.speak(pokemon.name, { pokemonId: pokemon.id });
+      const evo = evoOpen ? '/evo' : '';
+      location.hash = `#/p/${pokemon.id}${evo}/foto`;
     });
 
     const side = document.createElement('div');
@@ -332,13 +375,15 @@
       const panel = view.querySelector('.evo-panel');
       if (panel) panel.scrollIntoView({ block: 'nearest' });
     }
+    if (fotoOpen) showLightbox(pokemon, evoOpen);
   }
 
   function render() {
+    clearLightbox();
     const leavingHome = Boolean(view.querySelector('.grid'));
     const route = parseRoute();
     if (leavingHome && route.view !== 'home') homeScroll = view.scrollTop;
-    if (route.view === 'detail') renderDetail(route.id, route.evo);
+    if (route.view === 'detail') renderDetail(route.id, route.evo, route.foto);
     else renderHome();
   }
 
