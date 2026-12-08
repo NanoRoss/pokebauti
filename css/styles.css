@@ -68,6 +68,7 @@ body {
   color: #fff;
   font-family: Fredoka, "Trebuchet MS", sans-serif;
   font-weight: 700;
+  text-transform: uppercase;
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
@@ -88,6 +89,7 @@ img {
 
 button {
   font: inherit;
+  text-transform: inherit;
   color: inherit;
   background: none;
   border: 0;
@@ -955,6 +957,12 @@ button:active {
   .screen-body { padding: 6px 8px 8px; }
   .hero { width: min(64vw, 32dvh, 280px); }
   .evo-btn { min-height: 52px; }
+}
+
+@media (max-width: 480px) {
+  .hero { width: min(56vw, 26dvh, 210px); }
+  .type-word { font-size: 1.05rem; }
+  .matchup-label { font-size: 0.95rem; padding-inline: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
