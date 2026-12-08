@@ -357,58 +357,231 @@
     };
   }
 
-  const STAR_WORD = ['', 'una estrella', 'dos estrellas', 'tres estrellas', 'cuatro estrellas', 'cinco estrellas'];
+  const SAY = {
+    normal: ['lo', 'normal'],
+    fighting: ['la', 'lucha'],
+    flying: ['el', 'volador'],
+    poison: ['el', 'veneno'],
+    ground: ['la', 'tierra'],
+    rock: ['la', 'roca'],
+    bug: ['el', 'bicho'],
+    ghost: ['el', 'fantasma'],
+    steel: ['el', 'acero'],
+    fire: ['el', 'fuego'],
+    water: ['el', 'agua'],
+    grass: ['la', 'planta'],
+    electric: ['la', 'electricidad'],
+    psychic: ['lo', 'psíquico'],
+    ice: ['el', 'hielo'],
+    dragon: ['el', 'dragón'],
+    dark: ['el', 'siniestro'],
+    fairy: ['el', 'hada'],
+  };
+  const RAY = {
+    normal: 'un golpe',
+    fighting: 'golpes',
+    flying: 'viento',
+    poison: 'veneno',
+    ground: 'tierra',
+    rock: 'rocas',
+    bug: 'bichos',
+    ghost: 'un susto',
+    steel: 'metal',
+    fire: 'fuego',
+    water: 'agua',
+    grass: 'hojas',
+    electric: 'rayos',
+    psychic: 'poderes',
+    ice: 'hielo',
+    dragon: 'aliento de dragón',
+    dark: 'un ataque oscuro',
+    fairy: 'magia',
+  };
+  const STAT_TEXT = {
+    'hp-big': 'tiene mucha más vida',
+    'hp-mid': 'tiene más vida',
+    'offense-big': 'pega mucho más fuerte',
+    'offense-mid': 'pega más fuerte',
+    'tank-big': 'aguanta mucho más',
+    'tank-mid': 'aguanta más',
+    'spe-big': 'es mucho más rápido',
+    'spe-mid': 'es más rápido',
+  };
+
+  function ex(id) {
+    return `audio/phrases/ex/${id}.mp3`;
+  }
+
+  function cap(text) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  function attackNoun(typeId) {
+    const say = SAY[typeId] || ['el', typeId];
+    return `${say[0]} ${say[1]}`;
+  }
+
+  function defendTo(typeId) {
+    const say = SAY[typeId] || ['el', typeId];
+    if (say[0] === 'el') return `al ${say[1]}`;
+    return `a ${say[0]} ${say[1]}`;
+  }
+
+  function typePiece(attack, defend) {
+    const meta = META[`${attack}-${defend}`];
+    const bare = meta ? meta.replace(/\.$/, '') : `${attackNoun(attack)} le gana ${defendTo(defend)}`;
+    const text = bare.charAt(0).toLowerCase() + bare.slice(1);
+    const file = meta ? `t-m-${attack}-${defend}` : `t-s-${attack}-${defend}`;
+    return { kind: 'type', file, text, weight: 120 };
+  }
+
+  function statFacts(a, b) {
+    const offense = (s) => Math.max(s.atk, s.spa);
+    const tank = (s) => Math.max(s.def, s.spd);
+    return [
+      { key: 'hp', ratio: a.hp / Math.max(1, b.hp) },
+      { key: 'offense', ratio: offense(a) / Math.max(1, offense(b)) },
+      { key: 'tank', ratio: tank(a) / Math.max(1, tank(b)) },
+      { key: 'spe', ratio: a.spe / Math.max(1, b.spe) },
+    ];
+  }
+
+  function statPiece(fact) {
+    const big = fact.ratio >= 1.5;
+    const id = `${fact.key}-${big ? 'big' : 'mid'}`;
+    return {
+      kind: 'stat',
+      file: `s-${id}`,
+      text: STAT_TEXT[id],
+      weight: 50 + (fact.ratio - 1) * 40,
+      ratio: fact.ratio,
+    };
+  }
+
+  function orderParts(list) {
+    const rank = { type: 0, evo: 1, legend: 2, stat: 3, poco: 4 };
+    return list.slice().sort((a, b) => rank[a.kind] - rank[b.kind] || b.weight - a.weight);
+  }
+
+  function pickParts(pieces, counter) {
+    const bigStats = pieces.filter((p) => p.kind === 'stat' && p.ratio >= 1.5);
+    if (counter && pieces[0] && pieces[0].kind === 'stat' && bigStats.length >= 2) {
+      return orderParts(bigStats.slice(0, 2));
+    }
+    let kept = pieces.slice(0, 2);
+    if (kept.length === 2 && kept[1].kind === 'stat' && kept[1].weight < 75) kept = [kept[0]];
+    if (counter && kept[0] && kept[0].kind !== 'stat') kept = [kept[0]];
+    if (!kept.length) {
+      kept = [{ kind: 'poco', file: 's-poco', text: 'es un poco más fuerte', weight: 1 }];
+    }
+    return orderParts(kept);
+  }
 
   function explain(winner, loser, winT, loseT) {
-    const audio = [part('Ganó'), part(winner.name, { pokemonId: winner.id })];
-    const wStars = winT.stars;
-    const lStars = loseT.stars;
+    const audio = [];
+    const clip = (id) => audio.push(part('', { audio: ex(id) }));
+    const who = (mon) => audio.push(part(mon.name, { pokemonId: mon.id }));
+    const gano = (mon) => {
+      audio.push(part('Ganó'));
+      who(mon);
+    };
     const ratio = loseT.score > 0 ? winT.score / loseT.score : 99;
     const close = ratio <= 1.35;
-    const typeEdge = winT.typeMult > loseT.typeMult && winT.chart > 1;
-    const walled = loseT.chart === 0 && winT.chart > 0;
+    const variant = (winner.id * 13 + loser.id * 7) % 2;
+    const bothWalled = loseT.chart === 0 && winT.chart === 0;
 
-    if (walled) {
+    if (loseT.chart === 0 && winT.chart > 0) {
       const pair = immunePair(loser, winner);
-      const key = pair ? `${pair.attack}-${pair.defend}` : '';
+      const key = pair ? `${pair.attack}-${pair.defend}` : 'generico';
       const line = IMMUNE_LINE[key] || 'no le puede pegar';
-      const hit = HIT_LINE[(pair && pair.attack) || loser.types[0]] || HIT_LINE.normal;
-      const text = `Ganó ${winner.name} porque ${line}. ${loser.name} ${hit}. ${winner.name} tiene ${STAR_WORD[wStars]}.`;
-      if (IMMUNE_AUDIO[key]) audio.push(part('', { audio: IMMUNE_AUDIO[key] }));
-      audio.push(part(loser.name, { pokemonId: loser.id }));
-      audio.push(part('', { audio: `audio/phrases/hit-${(pair && pair.attack) || 'normal'}.mp3` }));
-      audio.push(part(winner.name, { pokemonId: winner.id }));
-      audio.push(part('', { audio: `audio/phrases/stars-${wStars}.mp3` }));
-      return { reason: 'immune', text, audio };
+      const hitType = (pair && pair.attack) || loser.types[0] || 'normal';
+      const hit = HIT_LINE[hitType] || HIT_LINE.normal;
+      gano(winner);
+      clip(`pq-i-${key}`);
+      who(loser);
+      clip(`hit-${hitType}`);
+      return {
+        reason: 'immune',
+        text: `Ganó ${winner.name} porque ${line}. ${loser.name} ${hit}.`,
+        audio,
+      };
     }
 
-    if (typeEdge) {
-      const attack = winT.move.type;
-      const defend = weakSpot(attack, loser);
-      const attackName = TYPE_NAME[attack];
-      const defendName = TYPE_NAME[defend];
-      const metaphor = META[`${attack}-${defend}`];
-      let text = `Ganó ${winner.name} porque tiene ventaja de tipo: ${art(attack)} ${attackName} le gana ${art(defend) === 'la' ? 'a la' : 'al'} ${defendName}.`;
-      if (metaphor) text += ` ${metaphor}`;
-      text += ` ${winner.name} tiene ${STAR_WORD[wStars]} y ${loser.name} tiene ${STAR_WORD[lStars]}.`;
-      text += close ? ' Y por poco le gana.' : ' La ventaja de tipo le alcanza.';
-      audio.push(part('', { audio: 'audio/phrases/ventaja-tipo.mp3' }));
-      audio.push(part('', { audio: `audio/phrases/why/${attack}-${defend}.mp3` }));
-      if (metaphor) audio.push(part('', { audio: `audio/phrases/meta-${attack}-${defend}.mp3` }));
-      audio.push(part(winner.name, { pokemonId: winner.id }));
-      audio.push(part('', { audio: `audio/phrases/stars-${wStars}.mp3` }));
-      audio.push(part(loser.name, { pokemonId: loser.id }));
-      audio.push(part('', { audio: `audio/phrases/stars-${lStars}.mp3` }));
-      audio.push(part('', { audio: close ? 'audio/phrases/por-poco.mp3' : 'audio/phrases/ventaja-alcanza.mp3' }));
-      return { reason: 'type', text, audio };
+    const pieces = [];
+    if (!bothWalled && winT.typeMult > loseT.typeMult && winT.chart > 1) {
+      pieces.push(typePiece(winT.move.type, weakSpot(winT.move.type, loser)));
+    }
+    if (sameLine(winner, loser) && powerOf(winner) > powerOf(loser) + 0.05) {
+      pieces.push({ kind: 'evo', file: 's-evo', text: 'está más evolucionado', weight: 95 });
+    }
+    if (winT.st.legend && !loseT.st.legend) {
+      pieces.push({ kind: 'legend', file: 's-legend', text: 'es un Pokémon legendario', weight: 110 });
+    }
+    statFacts(winT.st, loseT.st).forEach((fact) => {
+      if (fact.ratio >= 1.2) pieces.push(statPiece(fact));
+    });
+    pieces.sort((a, b) => b.weight - a.weight || (a.file < b.file ? -1 : 1));
+
+    let counter = null;
+    if (loseT.chart > 1 && loseT.typeMult > winT.typeMult) {
+      counter = { kind: 'type', type: loseT.move.type };
+    } else {
+      const ahead = statFacts(loseT.st, winT.st)
+        .filter((fact) => fact.ratio >= 1.28)
+        .sort((a, b) => b.ratio - a.ratio);
+      if (ahead.length && (close || ahead[0].ratio >= 1.6)) counter = { kind: 'stat', stat: statPiece(ahead[0]) };
     }
 
-    const text = `Ganó ${winner.name} porque es mucho más fuerte. Tiene ${STAR_WORD[wStars]}. ${loser.name} tiene ${STAR_WORD[lStars]}.`;
-    audio.push(part('', { audio: 'audio/phrases/mucho-mas-fuerte.mp3' }));
-    audio.push(part('', { audio: `audio/phrases/stars-${wStars}.mp3` }));
-    audio.push(part(loser.name, { pokemonId: loser.id }));
-    audio.push(part('', { audio: `audio/phrases/stars-${lStars}.mp3` }));
-    return { reason: wStars > lStars ? 'power' : 'stats', text, audio };
+    const parts = pickParts(pieces, counter);
+    const clause = parts.map((p) => p.text).join(' y ');
+    const reason = parts[0].kind === 'type' ? 'type' : parts[0].kind;
+    const personal = parts[0].kind !== 'type';
+    let text = '';
+    if (bothWalled) {
+      text = `Ninguno de los dos se puede pegar. Ganó ${winner.name} porque ${clause}.`;
+      clip('ninguno');
+      gano(winner);
+      parts.forEach((p, i) => clip(`${i === 0 ? 'pq' : 'y'}-${p.file}`));
+    } else if (!personal && variant === 1) {
+      text = close
+        ? `Fue una pelea muy pareja, pero ${clause}. Por eso ganó ${winner.name}.`
+        : `${cap(clause)}. Por eso ganó ${winner.name}.`;
+      if (close) clip('pareja-pero');
+      parts.forEach((p, i) => clip(`${i === 0 ? 'bare' : 'y'}-${p.file}`));
+      clip('por-eso');
+      who(winner);
+    } else if (personal && variant === 1) {
+      text = close
+        ? `Fue una pelea muy pareja, pero ${winner.name} ${clause}.`
+        : `Ganó ${winner.name}. ${cap(clause)}.`;
+      if (close) {
+        clip('pareja-pero');
+        who(winner);
+      } else {
+        gano(winner);
+      }
+      parts.forEach((p, i) => clip(`${i === 0 ? 'bare' : 'y'}-${p.file}`));
+    } else {
+      text = close
+        ? `Fue una pelea muy pareja, pero ganó ${winner.name} porque ${clause}.`
+        : `Ganó ${winner.name} porque ${clause}.`;
+      if (close) clip('pareja-pero');
+      gano(winner);
+      parts.forEach((p, i) => clip(`${i === 0 ? 'pq' : 'y'}-${p.file}`));
+    }
+    if (counter) {
+      if (counter.kind === 'type') {
+        const ray = RAY[counter.type] || 'un golpe';
+        text += ` ${loser.name} le pegó con ${ray}, pero no le alcanza.`;
+        who(loser);
+        clip(`ray-${counter.type}`);
+      } else {
+        text += ` ${loser.name} ${counter.stat.text}, pero no le alcanza.`;
+        who(loser);
+        clip(`no-${counter.stat.file}`);
+      }
+    }
+    return { reason, text, audio };
   }
 
   function starsRow(mon) {
