@@ -247,31 +247,6 @@
     clearToolbar();
     view.textContent = '';
 
-    const bar = document.createElement('div');
-    bar.className = 'home-bar';
-    const lucha = document.createElement('button');
-    lucha.type = 'button';
-    lucha.className = 'tool-btn lucha';
-    lucha.disabled = true;
-    lucha.setAttribute('aria-disabled', 'true');
-    lucha.appendChild(iconSlot(PokeIcons.swords));
-    const luchaText = document.createElement('span');
-    luchaText.textContent = 'Lucha';
-    lucha.appendChild(luchaText);
-    const buscar = document.createElement('button');
-    buscar.type = 'button';
-    buscar.className = 'tool-btn buscar';
-    buscar.appendChild(iconSlot(PokeIcons.search));
-    const buscarText = document.createElement('span');
-    buscarText.textContent = 'Buscar';
-    buscar.appendChild(buscarText);
-    buscar.addEventListener('click', () => {
-      flash(buscar);
-      PokeSpeech.speak('Buscar');
-      location.hash = '#/buscar';
-    });
-    bar.append(lucha, buscar);
-
     const grid = document.createElement('div');
     grid.className = 'grid';
     let eagerLeft = 12;
@@ -298,7 +273,7 @@
     }, { root: view, rootMargin: '600px 0px' });
     grid.querySelectorAll('img[data-src]').forEach((img) => observer.observe(img));
 
-    view.append(bar, grid);
+    view.append(grid);
     view.scrollTop = homeScroll;
   }
 
@@ -668,6 +643,11 @@
   document.getElementById('lens').addEventListener('click', (event) => {
     flash(event.currentTarget);
     PokeSpeech.playIntro();
+  });
+  document.getElementById('buscar').addEventListener('click', (event) => {
+    flash(event.currentTarget);
+    PokeSpeech.speak('Buscar');
+    location.hash = '#/buscar';
   });
   document.getElementById('replay').addEventListener('click', (event) => {
     flash(event.currentTarget);

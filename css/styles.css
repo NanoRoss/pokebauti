@@ -186,8 +186,17 @@ button:active {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+.header-tools {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 auto;
 }
 
 .lights {
@@ -212,7 +221,7 @@ button:active {
 .logo {
   font-family: "Lilita One", Fredoka, sans-serif;
   font-weight: 400;
-  font-size: clamp(1.7rem, 7.2vw, 3.4rem);
+  font-size: clamp(1rem, 4.2vw, 3.2rem);
   line-height: 0.95;
   letter-spacing: 0.5px;
   min-height: 48px;
@@ -337,35 +346,28 @@ button:active {
   box-shadow: 0 2px 0 #a36f00, inset 0 0 0 3px rgba(255, 255, 255, 0.45);
 }
 
-.home-bar {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  display: flex;
-  gap: 8px;
-  padding: 4px 0 8px;
-  background: linear-gradient(#243246, rgba(22, 32, 44, 0.92));
-}
-
 .tool-btn {
-  min-height: 52px;
-  min-width: 128px;
-  border-radius: 16px;
+  min-height: 40px;
+  height: 40px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: 6px;
+  padding: 0 10px;
   background: var(--yellow);
   color: var(--ink);
   font-family: "Lilita One", Fredoka, sans-serif;
-  font-size: 1.35rem;
-  box-shadow: 0 4px 0 #a36f00;
+  font-size: 0.95rem;
+  line-height: 1;
+  box-shadow: 0 3px 0 #a36f00;
+  white-space: nowrap;
 }
 
-.tool-btn .icon-slot {
-  width: 32px;
-  height: 32px;
+.tool-btn .icon-slot,
+.tool-btn .ico {
+  width: 22px;
+  height: 22px;
 }
 
 .tool-btn:disabled {
@@ -1044,6 +1046,7 @@ button:active {
 }
 
 @media (min-width: 700px) {
+  .logo { font-size: clamp(1.8rem, 4vw, 3.2rem); }
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
     gap: 12px;
@@ -1176,6 +1179,16 @@ button:active {
   .screen-body { padding: 6px 8px 8px; }
   .hero { width: min(64vw, 32dvh, 280px); }
   .evo-btn { min-height: 52px; }
+}
+
+@media (max-width: 430px) {
+  .dex-top { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .lens { width: 48px; height: 48px; box-shadow: 0 0 0 3px #f4f7fb, 0 0 0 6px #1b1b1b; }
+  .logo { font-size: clamp(0.95rem, 4.6vw, 1.35rem); -webkit-text-stroke-width: 3px; }
+  .mini-light { width: 10px; height: 10px; }
+  .tool-btn { font-size: 0.72rem; padding: 0 7px; gap: 4px; }
+  .tool-btn .icon-slot,
+  .tool-btn .ico { width: 16px; height: 16px; }
 }
 
 @media (max-width: 480px) {
