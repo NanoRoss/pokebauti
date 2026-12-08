@@ -20,11 +20,9 @@ En el iPad, lo mejor es abrirla con Safari y agregarla a la pantalla de inicio:
 
 ## Si no se escucha
 
-El iPad necesita una voz en español.
+El sonido está siempre prendido. No hay un botón para apagarlo: el amarillo de abajo repite lo último que se escuchó.
 
-Ajustes → Accesibilidad → Contenido hablado → Voces → Español.
-
-Descargá Español (Argentina) si aparece, o Español (México) o Español (España). Volvé a abrir PokeBauti y tocá una imagen. El botón amarillo de abajo repite lo último que dijo.
+Los audios ya vienen grabados, en español de Argentina. Si igual no suena, mirá la llave de silencio del costado del iPad. Con esa llave en silencio, el iPad no deja sonar a ninguna página.
 
 ## Datos e imágenes
 
@@ -37,6 +35,7 @@ Para volver a generar todo hace falta internet y Node 18 o más nuevo:
 ```bash
 node scripts/build-data.mjs
 node scripts/verify-data.mjs
+python3 scripts/build-audio.py
 ```
 
 ## Fuentes

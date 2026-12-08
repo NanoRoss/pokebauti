@@ -43,6 +43,14 @@ body {
   height: 100%;
 }
 
+#poke-audio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 html {
   touch-action: manipulation;
 }

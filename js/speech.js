@@ -1,19 +1,43 @@
 /* global window, speechSynthesis, SpeechSynthesisUtterance */
 /**
- * Voz en español para una nena o un nene que todavía no lee.
- * Tiene que arrancar dentro del gesto (tap): en iOS Safari un setTimeout
- * pierde el permiso y no suena nada.
+ * El sonido sale de un MP3 ya grabado (español de Argentina).
+ * El reproductor se dispara en el mismo tap, sin esperas, para que
+ * iPhone y iPad lo dejen sonar. La voz del navegador es el repuesto
+ * si el archivo no llega a cargar.
+ * No hay mute: cada toque suena.
  */
 (function () {
-  const TIERS = [
-    [/^es-ar\b/i],
-    [/^es-419\b/i],
-    [/^es-us\b/i],
-    [/^es-mx\b/i],
-    [/^es\b/i, /^es-/i],
-  ];
+  const PHRASE_AUDIO = {
+    PokeBauti: 'audio/phrases/pokebauti.mp3',
+    Inicio: 'audio/phrases/inicio.mp3',
+    Evoluciones: 'audio/phrases/evoluciones.mp3',
+    'Gana a': 'audio/phrases/gana-a.mp3',
+    'Pierde con': 'audio/phrases/pierde-con.mp3',
+    Ninguno: 'audio/phrases/ninguno.mp3',
+  };
 
-  /** Solo para hablar. En pantalla queda el nombre oficial. */
+  const TYPE_AUDIO = {
+    Normal: 'audio/types/normal.mp3',
+    Lucha: 'audio/types/fighting.mp3',
+    Volador: 'audio/types/flying.mp3',
+    Veneno: 'audio/types/poison.mp3',
+    Tierra: 'audio/types/ground.mp3',
+    Roca: 'audio/types/rock.mp3',
+    Bicho: 'audio/types/bug.mp3',
+    Fantasma: 'audio/types/ghost.mp3',
+    Acero: 'audio/types/steel.mp3',
+    Fuego: 'audio/types/fire.mp3',
+    Agua: 'audio/types/water.mp3',
+    Planta: 'audio/types/grass.mp3',
+    'Eléctrico': 'audio/types/electric.mp3',
+    'Psíquico': 'audio/types/psychic.mp3',
+    Hielo: 'audio/types/ice.mp3',
+    'Dragón': 'audio/types/dragon.mp3',
+    Siniestro: 'audio/types/dark.mp3',
+    Hada: 'audio/types/fairy.mp3',
+  };
+
+  /** Texto de repuesto si hay que usar la voz del navegador. */
   const SPEECH_BY_ID = {
     12: 'Báterfri',
     16: 'Píyi',
@@ -62,18 +86,36 @@
     151: 'Miu',
   };
 
-  const PHRASES = {
-    PokeBauti: 'Poke Bauti',
-  };
+  const TIERS = [
+    [/^es-ar\b/i],
+    [/^es-419\b/i],
+    [/^es-us\b/i],
+    [/^es-mx\b/i],
+    [/^es-es\b/i],
+    [/^es\b/i, /^es-/i],
+  ];
 
   let token = 0;
-  let lastSpoken = '';
-  let keepAlive = null;
+  let lastSpoken = 'Poke Bauti';
+  let lastAudioUrl = 'audio/phrases/pokebauti.mp3';
+  let heldUtterance = null;
+  let player = null;
+  let wired = false;
 
   function isIOS() {
     const ua = navigator.userAgent || '';
     if (/iPad|iPhone|iPod/.test(ua)) return true;
     return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
+
+  function pad(id) {
+    return String(id).padStart(3, '0');
+  }
+
+  function setSpeaking(on) {
+    document.body.classList.toggle('is-speaking', on);
+    const lens = document.getElementById('lens');
+    if (lens) lens.classList.toggle('is-speaking', on);
   }
 
   function normalizeLang(lang) {
@@ -86,7 +128,6 @@
     if (/enhanced|premium|natural|neural/.test(name)) score += 50;
     if (/google/.test(name)) score += 30;
     if (/microsoft/.test(name)) score += 24;
-    if (/compact|basic/.test(name)) score -= 4;
     return score;
   }
 
@@ -106,14 +147,170 @@
   }
 
   function currentVoice() {
-    if (!window.speechSynthesis || !window.speechSynthesis.getVoices) return null;
-    return rankVoices(window.speechSynthesis.getVoices());
+    try {
+      if (!window.speechSynthesis || !window.speechSynthesis.getVoices) return null;
+      return rankVoices(window.speechSynthesis.getVoices());
+    } catch (error) {
+      return null;
+    }
   }
 
-  function setSpeaking(on) {
-    document.body.classList.toggle('is-speaking', on);
-    const lens = document.getElementById('lens');
-    if (lens) lens.classList.toggle('is-speaking', on);
+  function speechText(text, options) {
+    const opts = options || {};
+    if (opts.verbatim) return String(text || '').trim();
+    if (opts.pokemonId && SPEECH_BY_ID[opts.pokemonId]) return SPEECH_BY_ID[opts.pokemonId];
+    if (text === 'PokeBauti') return 'Poke Bauti';
+    return String(text || '').trim();
+  }
+
+  function audioUrl(text, options) {
+    const opts = options || {};
+    if (opts.pokemonId) return `audio/pokemon/${pad(opts.pokemonId)}.mp3`;
+    if (PHRASE_AUDIO[text]) return PHRASE_AUDIO[text];
+    if (TYPE_AUDIO[text]) return TYPE_AUDIO[text];
+    return null;
+  }
+
+  function ensurePlayer() {
+    if (player && player.isConnected) return player;
+    player = document.getElementById('poke-audio');
+    if (!player) {
+      player = document.createElement('audio');
+      player.id = 'poke-audio';
+      document.body.appendChild(player);
+    }
+    player.setAttribute('playsinline', '');
+    player.setAttribute('webkit-playsinline', '');
+    player.playsInline = true;
+    player.preload = 'auto';
+    player.muted = false;
+    player.volume = 1;
+    if (!wired) {
+      wired = true;
+      player.addEventListener('playing', () => setSpeaking(true));
+      player.addEventListener('ended', () => setSpeaking(false));
+    }
+    return player;
+  }
+
+  function playFile(url) {
+    const mine = ++token;
+    const audio = ensurePlayer();
+    lastAudioUrl = url;
+    audio.muted = false;
+    audio.volume = 1;
+    if (!audio.paused && !audio.ended) {
+      try {
+        audio.pause();
+      } catch (error) {
+        /* el primer toque todavía no tiene audio */
+      }
+    }
+    const same = audio.getAttribute('data-src') === url;
+    if (same) {
+      try {
+        audio.currentTime = 0;
+      } catch (error) {
+        audio.src = url;
+      }
+    } else {
+      audio.src = url;
+      audio.setAttribute('data-src', url);
+    }
+    setSpeaking(true);
+    let pending;
+    try {
+      pending = audio.play();
+    } catch (error) {
+      speakWeb(lastSpoken);
+      return;
+    }
+    if (pending && typeof pending.then === 'function') {
+      pending.then(() => {
+        if (mine === token) setSpeaking(true);
+      }).catch((error) => {
+        if (mine !== token) return;
+        if (error && error.name === 'AbortError') return;
+        speakWeb(lastSpoken);
+      });
+    }
+  }
+
+  function speakWeb(text) {
+    const spoken = String(text || '').trim();
+    if (!spoken) return;
+    const synth = window.speechSynthesis;
+    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return;
+
+    const utterance = new SpeechSynthesisUtterance(spoken);
+    // Sin esta referencia Chrome tira la frase antes de que suene.
+    heldUtterance = utterance;
+    const voice = currentVoice();
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang || 'es-ES';
+    } else {
+      utterance.lang = 'es-ES';
+    }
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+
+    const start = () => {
+      try {
+        if (synth.paused) synth.resume();
+      } catch (error) {
+        /* sin cola todavía */
+      }
+      synth.speak(utterance);
+      try {
+        synth.resume();
+      } catch (error) {
+        /* resume puede fallar si nunca se pausó */
+      }
+    };
+
+    // cancel() y speak() en el mismo instante hace que Chrome y Safari
+    // descarten la frase nueva. Si ya hay algo sonando, se corta y se
+    // espera un instante, salvo en iOS donde el espera pierde el permiso.
+    if (synth.speaking || synth.pending) {
+      try {
+        synth.cancel();
+      } catch (error) {
+        /* ignorar */
+      }
+      if (isIOS()) start();
+      else window.setTimeout(start, 50);
+    } else {
+      start();
+    }
+  }
+
+  function speak(text, options) {
+    const opts = options || {};
+    const raw = String(text || '').trim();
+    if (!raw && !opts.pokemonId) return;
+    const spoken = speechText(raw, opts);
+    if (!spoken) return;
+    lastSpoken = spoken;
+    const url = opts.verbatim && lastAudioUrl ? null : audioUrl(raw, opts);
+    if (opts.verbatim && lastAudioUrl) {
+      playFile(lastAudioUrl);
+      return;
+    }
+    if (url) {
+      playFile(url);
+      return;
+    }
+    speakWeb(spoken);
+  }
+
+  function repeat() {
+    if (lastAudioUrl) playFile(lastAudioUrl);
+    else speak(lastSpoken || 'PokeBauti', { verbatim: true });
   }
 
   function speechForPokemon(pokemon) {
@@ -121,112 +318,19 @@
     return SPEECH_BY_ID[pokemon.id] || pokemon.name;
   }
 
-  function speak(text, options) {
-    const opts = options || {};
-    const raw = String(text || '').trim();
-    if (!raw && !opts.pokemonId) return;
-
-    let spoken = raw;
-    if (!opts.verbatim) {
-      if (opts.pokemonId && SPEECH_BY_ID[opts.pokemonId]) spoken = SPEECH_BY_ID[opts.pokemonId];
-      else if (PHRASES[raw]) spoken = PHRASES[raw];
-    }
-    if (!spoken) return;
-    lastSpoken = spoken;
-
-    const mine = ++token;
-    setSpeaking(true);
-
-    const synth = window.speechSynthesis;
-    if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') {
-      window.setTimeout(() => {
-        if (mine === token) setSpeaking(false);
-      }, 700);
-      return;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(spoken);
-    const voice = currentVoice();
-    if (voice) {
-      utterance.voice = voice;
-      utterance.lang = voice.lang || 'es-MX';
-    } else {
-      utterance.lang = 'es-MX';
-    }
-    utterance.rate = 0.88;
-    utterance.pitch = 1.02;
-    utterance.volume = 1;
-
-    utterance.onstart = () => {
-      if (mine === token) setSpeaking(true);
-    };
-    const finish = () => {
-      if (mine === token) setSpeaking(false);
-    };
-    utterance.onend = finish;
-    utterance.onerror = finish;
-
-    try {
-      if (synth.speaking || synth.pending) synth.cancel();
-    } catch (error) {
-      /* algunos navegadores tiran si no hay nada en la cola */
-    }
-
-    // En el mismo turno del tap. Sin setTimeout: iOS si no, se queda mudo.
-    synth.speak(utterance);
-    try {
-      synth.resume();
-    } catch (error) {
-      /* resume puede fallar si nunca se pausó */
-    }
-
-    if (keepAlive) window.clearInterval(keepAlive);
-    // Chrome a veces pausa solo la cola. En iOS el truco de pause/resume corta la frase.
-    if (!isIOS()) {
-      keepAlive = window.setInterval(() => {
-        if (!synth.speaking) {
-          window.clearInterval(keepAlive);
-          keepAlive = null;
-          return;
-        }
-        try {
-          synth.pause();
-          synth.resume();
-        } catch (error) {
-          /* ignorar */
-        }
-      }, 8000);
-    }
-  }
-
-  function repeat() {
-    if (lastSpoken) speak(lastSpoken, { verbatim: true });
-    else speak('PokeBauti');
-  }
-
   function init() {
-    if (!window.speechSynthesis) return;
-    const refresh = () => {
-      currentVoice();
-    };
-    refresh();
-    if (window.speechSynthesis.addEventListener) {
-      window.speechSynthesis.addEventListener('voiceschanged', refresh);
-    }
-    window.speechSynthesis.onvoiceschanged = refresh;
-
-    // En iOS el audio tiene que "despertarse" dentro de un gesto.
-    // resume() en el pointerdown deja lista la cola; el click de después
-    // (mismo gesto) llama a speak() sin salir a un timer.
-    const unlock = () => {
-      try {
-        window.speechSynthesis.resume();
-      } catch (error) {
-        /* sin voces todavía */
+    ensurePlayer();
+    try {
+      if (window.speechSynthesis && window.speechSynthesis.getVoices) {
+        window.speechSynthesis.getVoices();
+        if (window.speechSynthesis.addEventListener) {
+          window.speechSynthesis.addEventListener('voiceschanged', () => currentVoice());
+        }
+        window.speechSynthesis.onvoiceschanged = () => currentVoice();
       }
-    };
-    document.addEventListener('pointerdown', unlock, { capture: true });
-    document.addEventListener('touchend', unlock, { capture: true });
+    } catch (error) {
+      /* la voz del navegador es solo un repuesto */
+    }
   }
 
   window.PokeSpeech = {
@@ -236,5 +340,6 @@
     rankVoices,
     speechForPokemon,
     isIOS,
+    ensurePlayer,
   };
 })();
