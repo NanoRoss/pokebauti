@@ -25,8 +25,35 @@
     return String(id).padStart(3, '0');
   }
 
+  const REGIONS = [
+    { id: 'kanto', name: 'Kanto', start: 1, starter: 4 },
+    { id: 'johto', name: 'Johto', start: 152, starter: 155 },
+    { id: 'hoenn', name: 'Hoenn', start: 252, starter: 255 },
+    { id: 'sinnoh', name: 'Sinnoh', start: 387, starter: 390 },
+    { id: 'teselia', name: 'Teselia', start: 494, starter: 498 },
+    { id: 'kalos', name: 'Kalos', start: 650, starter: 653 },
+    { id: 'alola', name: 'Alola', start: 722, starter: 725 },
+    { id: 'galar', name: 'Galar', start: 810, starter: 813 },
+    { id: 'paldea', name: 'Paldea', start: 906, starter: 909 },
+  ];
+
+  const LETTERS = [
+    ['A', 'a'], ['B', 'be'], ['C', 'ce'], ['D', 'de'], ['E', 'e'], ['F', 'efe'], ['G', 'ge'],
+    ['H', 'hache'], ['I', 'i'], ['J', 'jota'], ['K', 'ka'], ['L', 'ele'], ['M', 'eme'], ['N', 'ene'],
+    ['Ñ', 'eñe'], ['O', 'o'], ['P', 'pe'], ['Q', 'cu'], ['R', 'erre'], ['S', 'ese'], ['T', 'te'],
+    ['U', 'u'], ['V', 've'], ['W', 'doble ve'], ['X', 'equis'], ['Y', 'i griega'], ['Z', 'zeta'],
+  ];
+
+  let searchText = '';
+  let searchType = null;
+
+  function fold(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
   function parseRoute() {
-    const hash = decodeURIComponent(location.hash || '').replace(/^#/, '');
+    const hash = decodeURIComponent(location.hash || '').replace(/^#/, '') || '/';
+    if (hash === '/buscar') return { view: 'search' };
     const match = hash.match(/^\/p\/(\d+)(\/evo)?(\/foto)?\/?$/);
     if (!match) return { view: 'home' };
     const id = Number(match[1]);
@@ -155,43 +182,283 @@
     toolbar.appendChild(back);
   }
 
+  function makeCard(pokemon, eager) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'poke-card';
+    card.dataset.id = String(pokemon.id);
+    card.setAttribute('aria-label', pokemon.name);
+
+    const img = document.createElement('img');
+    img.alt = '';
+    img.width = 475;
+    img.height = 475;
+    img.decoding = 'async';
+    if (eager) img.src = pokemon.image;
+    else {
+      img.dataset.src = pokemon.image;
+      img.loading = 'lazy';
+    }
+    card.appendChild(img);
+
+    const number = document.createElement('span');
+    number.className = 'poke-no';
+    number.textContent = dexNo(pokemon.id);
+    card.appendChild(number);
+    card.appendChild(speakerSlot());
+
+    card.addEventListener('click', () => {
+      homeScroll = view.scrollTop;
+      flash(card);
+      PokeSpeech.speak(pokemon.name, { pokemonId: pokemon.id });
+      location.hash = `#/p/${pokemon.id}`;
+    });
+    return card;
+  }
+
+  function regionDivider(region) {
+    const starter = byId.get(region.starter);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'region';
+    button.dataset.region = region.id;
+    if (starter) {
+      const img = document.createElement('img');
+      img.src = starter.image;
+      img.alt = '';
+      img.width = 80;
+      img.height = 80;
+      button.appendChild(img);
+    }
+    const name = document.createElement('span');
+    name.className = 'region-name';
+    name.textContent = region.name;
+    const line = document.createElement('span');
+    line.className = 'region-line';
+    button.append(name, line);
+    button.addEventListener('click', () => {
+      flash(button);
+      PokeSpeech.speak(region.name);
+    });
+    return button;
+  }
+
   function renderHome() {
     clearToolbar();
     view.textContent = '';
+
+    const bar = document.createElement('div');
+    bar.className = 'home-bar';
+    const lucha = document.createElement('button');
+    lucha.type = 'button';
+    lucha.className = 'tool-btn lucha';
+    lucha.disabled = true;
+    lucha.setAttribute('aria-disabled', 'true');
+    lucha.appendChild(iconSlot(PokeIcons.swords));
+    const luchaText = document.createElement('span');
+    luchaText.textContent = 'Lucha';
+    lucha.appendChild(luchaText);
+    const buscar = document.createElement('button');
+    buscar.type = 'button';
+    buscar.className = 'tool-btn buscar';
+    buscar.appendChild(iconSlot(PokeIcons.search));
+    const buscarText = document.createElement('span');
+    buscarText.textContent = 'Buscar';
+    buscar.appendChild(buscarText);
+    buscar.addEventListener('click', () => {
+      flash(buscar);
+      PokeSpeech.speak('Buscar');
+      location.hash = '#/buscar';
+    });
+    bar.append(lucha, buscar);
+
     const grid = document.createElement('div');
     grid.className = 'grid';
-    data.pokemon.forEach((pokemon, index) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'poke-card';
-      card.dataset.id = String(pokemon.id);
-      card.setAttribute('aria-label', pokemon.name);
-
-      const img = document.createElement('img');
-      img.src = pokemon.image;
-      img.alt = '';
-      img.width = 475;
-      img.height = 475;
-      img.decoding = 'async';
-      if (index > 15) img.loading = 'lazy';
-      card.appendChild(img);
-
-      const number = document.createElement('span');
-      number.className = 'poke-no';
-      number.textContent = dexNo(pokemon.id);
-      card.appendChild(number);
-      card.appendChild(speakerSlot());
-
-      card.addEventListener('click', () => {
-        homeScroll = view.scrollTop;
-        flash(card);
-        PokeSpeech.speak(pokemon.name, { pokemonId: pokemon.id });
-        location.hash = `#/p/${pokemon.id}`;
-      });
-      grid.appendChild(card);
+    let eagerLeft = 12;
+    REGIONS.forEach((region, regionIndex) => {
+      const next = REGIONS[regionIndex + 1];
+      const end = next ? next.start - 1 : 1025;
+      grid.appendChild(regionDivider(region));
+      for (let id = region.start; id <= end; id += 1) {
+        const pokemon = byId.get(id);
+        if (!pokemon) continue;
+        const eager = eagerLeft > 0;
+        if (eager) eagerLeft -= 1;
+        grid.appendChild(makeCard(pokemon, eager));
+      }
     });
-    view.appendChild(grid);
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const img = entry.target;
+        if (img.dataset.src && !img.getAttribute('src')) img.src = img.dataset.src;
+        observer.unobserve(img);
+      });
+    }, { root: view, rootMargin: '600px 0px' });
+    grid.querySelectorAll('img[data-src]').forEach((img) => observer.observe(img));
+
+    view.append(bar, grid);
     view.scrollTop = homeScroll;
+  }
+
+  function clearSearch() {
+    const open = document.getElementById('search-modal');
+    if (open) open.remove();
+  }
+
+  function filteredPokemon() {
+    const query = fold(searchText);
+    const list = data.pokemon.filter((pokemon) => {
+      if (searchType && !pokemon.types.includes(searchType)) return false;
+      if (!query) return Boolean(searchType);
+      const name = fold(pokemon.name);
+      return name.startsWith(query) || name.includes(query);
+    });
+    list.sort((a, b) => {
+      const an = fold(a.name);
+      const bn = fold(b.name);
+      const ap = query && an.startsWith(query) ? 0 : 1;
+      const bp = query && bn.startsWith(query) ? 0 : 1;
+      if (ap !== bp) return ap - bp;
+      return a.id - b.id;
+    });
+    return list;
+  }
+
+  function showSearch() {
+    clearSearch();
+    const modal = document.createElement('div');
+    modal.id = 'search-modal';
+    modal.className = 'search-modal';
+
+    const backdrop = document.createElement('button');
+    backdrop.type = 'button';
+    backdrop.className = 'search-backdrop';
+    backdrop.setAttribute('aria-label', 'Cerrar');
+    backdrop.addEventListener('click', () => {
+      location.hash = '#/';
+    });
+
+    const panel = document.createElement('div');
+    panel.className = 'search-panel';
+
+    const top = document.createElement('div');
+    top.className = 'search-top';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'search-close';
+    close.setAttribute('aria-label', 'Cerrar');
+    close.appendChild(iconSlot(PokeIcons.close));
+    close.addEventListener('click', () => {
+      location.hash = '#/';
+    });
+    const input = document.createElement('input');
+    input.className = 'search-input';
+    input.type = 'text';
+    input.value = searchText;
+    input.autocomplete = 'off';
+    input.autocapitalize = 'characters';
+    input.spellcheck = false;
+    input.setAttribute('aria-label', 'Buscar');
+    input.addEventListener('input', () => {
+      searchText = input.value.toUpperCase();
+      input.value = searchText;
+      paintResults();
+    });
+    top.append(close, input);
+
+    const keys = document.createElement('div');
+    keys.className = 'search-keys';
+    LETTERS.forEach(([letter, spoken]) => {
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.className = 'search-key';
+      key.textContent = letter;
+      key.addEventListener('click', () => {
+        flash(key);
+        searchText = `${searchText}${letter}`;
+        input.value = searchText;
+        PokeSpeech.speak(spoken, { audio: `audio/letters/${letter === 'Ñ' ? 'enie' : letter.toLowerCase()}.mp3`, spoken });
+        paintResults();
+      });
+      keys.appendChild(key);
+    });
+    const borrar = document.createElement('button');
+    borrar.type = 'button';
+    borrar.className = 'search-key wide';
+    borrar.textContent = 'Borrar';
+    borrar.addEventListener('click', () => {
+      flash(borrar);
+      searchText = searchText.slice(0, -1);
+      input.value = searchText;
+      PokeSpeech.speak('Borrar');
+      paintResults();
+    });
+    const limpiar = document.createElement('button');
+    limpiar.type = 'button';
+    limpiar.className = 'search-key wide';
+    limpiar.textContent = 'Limpiar';
+    limpiar.addEventListener('click', () => {
+      flash(limpiar);
+      searchText = '';
+      input.value = '';
+      PokeSpeech.speak('Limpiar');
+      paintResults();
+    });
+    keys.append(borrar, limpiar);
+
+    const types = document.createElement('div');
+    types.className = 'search-types';
+    data.types.forEach((type) => {
+      const chip = typeChip(type.id, false);
+      if (searchType === type.id) chip.classList.add('is-on');
+      chip.addEventListener('click', () => {
+        searchType = searchType === type.id ? null : type.id;
+        showSearch();
+      });
+      types.appendChild(chip);
+    });
+
+    const results = document.createElement('div');
+    results.className = 'search-results';
+
+    function paintResults() {
+      results.textContent = '';
+      const list = filteredPokemon();
+      if (!list.length) {
+        const empty = document.createElement('p');
+        empty.className = 'search-empty';
+        empty.textContent = searchText || searchType ? 'Nada' : 'Tocá letras';
+        results.appendChild(empty);
+        return;
+      }
+      list.forEach((pokemon) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'poke-card search-card';
+        const img = document.createElement('img');
+        img.src = pokemon.image;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        const label = document.createElement('span');
+        label.className = 'search-card-name';
+        label.textContent = pokemon.name;
+        card.append(img, label);
+        card.addEventListener('click', () => {
+          flash(card);
+          PokeSpeech.speak(pokemon.name, { pokemonId: pokemon.id });
+          location.hash = `#/p/${pokemon.id}`;
+        });
+        results.appendChild(card);
+      });
+    }
+
+    paintResults();
+    panel.append(top, keys, types, results);
+    modal.append(backdrop, panel);
+    document.body.appendChild(modal);
   }
 
   function matchupRow(kind, label, typeIds) {
@@ -380,11 +647,18 @@
 
   function render() {
     clearLightbox();
+    clearSearch();
     const leavingHome = Boolean(view.querySelector('.grid'));
     const route = parseRoute();
     if (leavingHome && route.view !== 'home') homeScroll = view.scrollTop;
     if (route.view === 'detail') renderDetail(route.id, route.evo, route.foto);
-    else renderHome();
+    else {
+      if (!leavingHome) renderHome();
+      else if (route.view === 'home') {
+        view.scrollTop = homeScroll;
+      }
+      if (route.view === 'search') showSearch();
+    }
   }
 
   document.getElementById('logo').addEventListener('click', (event) => {

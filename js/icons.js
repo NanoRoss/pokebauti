@@ -40,6 +40,9 @@
     evolution: svg('<circle cx="9" cy="33" r="5.5" fill="currentColor"/><circle cx="23" cy="27" r="8" fill="currentColor"/><circle cx="37.5" cy="19" r="11" fill="currentColor"/>'),
     arrow: svg('<path fill="#FFCB05" stroke="#1d4e89" stroke-width="3" stroke-linejoin="round" d="M4 16h20V7l20 17-20 17v-9H4z"/>'),
     none: svg('<path fill="currentColor" d="M8 20h32v8H8z"/>'),
+    search: svg('<circle cx="20" cy="20" r="9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M27 27 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>'),
+    swords: svg('<path d="M8 38 34 8M14 8 40 38" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="8" r="3" fill="currentColor"/><circle cx="14" cy="8" r="3" fill="currentColor"/>'),
+    close: svg('<path d="M12 12 36 36M36 12 12 36" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'),
     types,
   };
 })();

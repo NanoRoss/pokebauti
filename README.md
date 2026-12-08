@@ -26,7 +26,7 @@ Los audios ya vienen grabados, en español de Argentina. Si igual no suena, mir�
 
 ## Datos e imágenes
 
-Los 151 Pokémon, los nombres en español, los tipos, las evoluciones y las ilustraciones ya están en el proyecto. Se puede usar sin internet.
+Los 1025 Pokémon (generaciones 1 a 9), los nombres en español, los tipos, las evoluciones y las ilustraciones ya están en el proyecto. Se puede usar sin internet.
 
 Las ilustraciones son las oficiales de [PokeAPI sprites](https://github.com/PokeAPI/sprites) (`official-artwork`). Los tipos son los actuales (por ejemplo Clefairy es Hada y Magnemite es Eléctrico/Acero). «Gana a» son los tipos a los que le pega fuerte, y «Pierde con» los que le pegan fuerte a él.
 

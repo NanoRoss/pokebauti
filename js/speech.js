@@ -14,6 +14,18 @@
     'Gana a': 'audio/phrases/gana-a.mp3',
     'Pierde con': 'audio/phrases/pierde-con.mp3',
     Ninguno: 'audio/phrases/ninguno.mp3',
+    Buscar: 'audio/phrases/buscar.mp3',
+    Borrar: 'audio/phrases/borrar.mp3',
+    Limpiar: 'audio/phrases/limpiar.mp3',
+    Kanto: 'audio/regions/kanto.mp3',
+    Johto: 'audio/regions/johto.mp3',
+    Hoenn: 'audio/regions/hoenn.mp3',
+    Sinnoh: 'audio/regions/sinnoh.mp3',
+    Teselia: 'audio/regions/teselia.mp3',
+    Kalos: 'audio/regions/kalos.mp3',
+    Alola: 'audio/regions/alola.mp3',
+    Galar: 'audio/regions/galar.mp3',
+    Paldea: 'audio/regions/paldea.mp3',
   };
 
   const TYPE_AUDIO = {
@@ -308,9 +320,13 @@
     const opts = options || {};
     const raw = String(text || '').trim();
     if (!raw && !opts.pokemonId) return;
-    const spoken = speechText(raw, opts);
-    if (!spoken) return;
-    lastSpoken = spoken;
+    const spoken = opts.spoken || speechText(raw, opts);
+    if (!spoken && !opts.audio) return;
+    lastSpoken = spoken || raw;
+    if (opts.audio) {
+      playFile(opts.audio);
+      return;
+    }
     const url = opts.verbatim && lastAudioUrl ? null : audioUrl(raw, opts);
     if (opts.verbatim && lastAudioUrl) {
       playFile(lastAudioUrl);

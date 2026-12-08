@@ -337,10 +337,227 @@ button:active {
   box-shadow: 0 2px 0 #a36f00, inset 0 0 0 3px rgba(255, 255, 255, 0.45);
 }
 
+.home-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  padding: 4px 0 8px;
+  background: linear-gradient(#243246, rgba(22, 32, 44, 0.92));
+}
+
+.tool-btn {
+  min-height: 52px;
+  min-width: 128px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: 1.35rem;
+  box-shadow: 0 4px 0 #a36f00;
+}
+
+.tool-btn .icon-slot {
+  width: 32px;
+  height: 32px;
+}
+
+.tool-btn:disabled {
+  background: #9aa3b2;
+  color: #4e5968;
+  box-shadow: none;
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.region {
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin: 6px 0 2px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: #0e1a28;
+  box-shadow: inset 0 0 0 3px var(--yellow);
+}
+
+.region img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.region-name {
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: clamp(1.4rem, 4vw, 2.1rem);
+  color: var(--yellow);
+}
+
+.region-line {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--yellow);
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 10px;
+}
+
+.search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.search-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: rgba(6, 8, 16, 0.62);
+}
+
+.search-panel {
+  position: relative;
+  z-index: 1;
+  width: min(980px, calc(100% - 16px));
+  margin: 8px auto;
+  max-height: calc(100dvh - 16px);
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 22px;
+  background: #1b2838;
+  box-shadow: inset 0 0 0 3px var(--yellow);
+}
+
+.search-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.search-close {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.search-close .icon-slot {
+  width: 32px;
+  height: 32px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  border: 0;
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: #0e1a28;
+  color: #fff;
+  font: inherit;
+  font-size: 1.6rem;
+  text-transform: uppercase;
+}
+
+.search-keys {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  flex: none;
+}
+
+.search-key {
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: 1.25rem;
+}
+
+.search-key.wide {
+  grid-column: span 3;
+  font-size: 1rem;
+}
+
+.search-types {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex: none;
+  padding-bottom: 4px;
+}
+
+.search-types .type-chip.is-on {
+  outline: 4px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.search-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+
+.search-card {
+  aspect-ratio: auto;
+  min-height: 112px;
+  flex-direction: column;
+  padding-bottom: 8px;
+}
+
+.search-card img {
+  width: 78%;
+  height: 68%;
+  object-fit: contain;
+}
+
+.search-card-name {
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.search-empty {
+  grid-column: 1 / -1;
+  margin: 12px;
+  text-align: center;
+  color: var(--yellow);
+  font-size: 1.4rem;
 }
 
 .poke-card {
@@ -350,6 +567,8 @@ button:active {
   justify-content: center;
   min-height: 104px;
   aspect-ratio: 1;
+  content-visibility: auto;
+  contain-intrinsic-size: 120px 120px;
   border-radius: 18px;
   padding: 4px 4px 16px;
   background: radial-gradient(circle at 50% 42%, #fff 0%, #e5f3fc 40%, #7eafd8 74%, #3d7dca 100%);
