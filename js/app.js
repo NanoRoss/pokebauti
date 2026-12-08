@@ -660,6 +660,7 @@
     clearSearch();
     const leavingHome = Boolean(view.querySelector('.grid')) && !view.querySelector('.battle');
     const route = parseRoute();
+    document.body.classList.toggle('is-battle', route.view === 'lucha');
     if (leavingHome && route.view !== 'home') homeScroll = view.scrollTop;
     if (route.view === 'detail') renderDetail(route.id, route.evo, route.foto);
     else if (route.view === 'lucha') {

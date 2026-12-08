@@ -114,6 +114,7 @@ button:active {
 }
 
 .dex {
+  position: relative;
   height: 100%;
   width: min(1100px, 100%);
   margin: 0 auto;
@@ -123,6 +124,60 @@ button:active {
     radial-gradient(900px 280px at 12% -8%, rgba(255, 255, 255, 0.34), transparent 46%),
     linear-gradient(180deg, #ff4b63 0%, var(--red) 24%, var(--red-dark) 100%);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  transition: box-shadow 0.5s ease;
+}
+
+.dex::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+  background:
+    repeating-linear-gradient(
+      -32deg,
+      transparent 0 18px,
+      rgba(255, 196, 80, 0.09) 18px 20px
+    ),
+    radial-gradient(700px 220px at 88% -10%, rgba(255, 120, 40, 0.55), transparent 55%),
+    linear-gradient(155deg, #2a0618 0%, #6e1024 42%, #3a0d40 100%);
+}
+
+.dex > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.is-battle .dex::before {
+  opacity: 1;
+  animation: battle-glow 2.8s ease-in-out infinite;
+}
+
+body.is-battle .dex {
+  animation: battle-frame 2.8s ease-in-out infinite;
+}
+
+body.is-battle .dex.is-impact {
+  animation: battle-hit 0.34s linear;
+}
+
+@keyframes battle-glow {
+  0%, 100% { opacity: 0.86; }
+  50% { opacity: 1; }
+}
+
+@keyframes battle-frame {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 0 10px rgba(255, 70, 20, 0.12); }
+  50% { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 0 26px rgba(255, 90, 30, 0.5); }
+}
+
+@keyframes battle-hit {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-5px, 1px, 0); }
+  45% { transform: translate3d(5px, -1px, 0); }
+  70% { transform: translate3d(-3px, 0, 0); }
 }
 
 .dex-top {
@@ -284,6 +339,17 @@ button:active {
   box-shadow:
     inset 0 0 0 3px #6a3038,
     inset 0 0 28px rgba(0, 0, 0, 0.45);
+  transition: background 0.55s ease, border-color 0.55s ease, box-shadow 0.55s ease;
+}
+
+body.is-battle .screen {
+  background:
+    linear-gradient(180deg, rgba(255, 90, 40, 0.1), transparent 26%),
+    linear-gradient(180deg, #321428 0%, #160c18 100%);
+  border-color: #4a1020;
+  box-shadow:
+    inset 0 0 0 3px #a33a32,
+    inset 0 0 32px rgba(90, 0, 24, 0.45);
 }
 
 .screen-toolbar {
@@ -1362,6 +1428,182 @@ button:active {
   text-align: center;
 }
 
+.lucha-board { gap: 6px; }
+
+@media (max-width: 700px) {
+  .lucha-board { padding-top: 64px; }
+}
+
+.fight-slots {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
+  flex: none;
+}
+
+.fight-slot {
+  cursor: pointer;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 6px;
+  border-radius: 16px;
+  background: #1a1020;
+  color: #fff;
+  box-shadow: inset 0 0 0 3px #3a2a44;
+}
+
+.fight-slot.is-on {
+  box-shadow: 0 0 0 3px var(--yellow), 0 0 16px rgba(255, 203, 5, 0.45);
+  animation: slot-pulse 1.35s ease-in-out infinite;
+}
+
+.fight-slot.is-pop .slot-photo {
+  animation: slot-pop 0.38s ease;
+}
+
+.slot-label {
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: 0.62rem;
+  line-height: 1.05;
+  text-align: center;
+  color: var(--yellow);
+}
+
+.slot-photo {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+}
+
+.slot-photo img,
+.slot-photo .ico {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.slot-photo.is-mystery .ico { width: 78%; height: 78%; }
+
+.slot-name {
+  max-width: 100%;
+  font-size: 0.72rem;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slot-types {
+  display: flex;
+  gap: 3px;
+  min-height: 22px;
+}
+
+.slot-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.slot-badge .ico { width: 16px; height: 16px; }
+
+.slot-vs {
+  align-self: center;
+  font-family: "Lilita One", Fredoka, sans-serif;
+  font-size: 1.35rem;
+  color: var(--yellow);
+  -webkit-text-stroke: 3px #2d6cc0;
+  paint-order: stroke fill;
+  line-height: 1;
+}
+
+.slot-strip { flex: none; min-height: 0; }
+
+.slot-strip-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 3px 6px;
+  border-radius: 12px;
+  background: #120c16;
+  color: #fff;
+  overflow: hidden;
+}
+
+.slot-mini {
+  flex: none;
+  font-size: 0.68rem;
+  padding: 3px 6px;
+  border-radius: 8px;
+}
+
+.slot-mini.gana { background: #2b8a3e; }
+.slot-mini.pierde { background: #e03131; }
+
+.slot-icons {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.slot-icons .type-chip.icon-only {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+}
+
+.lucha-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+}
+
+.lucha-board .lucha-go { min-height: 52px; }
+
+@keyframes slot-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--yellow), 0 0 8px rgba(255, 203, 5, 0.25); }
+  50% { box-shadow: 0 0 0 3px #fff1a8, 0 0 18px rgba(255, 203, 5, 0.7); }
+}
+
+@keyframes slot-pop {
+  0% { transform: scale(0.35); }
+  70% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@media (min-width: 700px) {
+  .slot-photo { width: 96px; height: 96px; }
+  .slot-label { font-size: 0.95rem; }
+  .slot-name { font-size: 1rem; }
+  .slot-badge { width: 32px; height: 32px; }
+  .slot-badge .ico { width: 22px; height: 22px; }
+  .slot-vs { font-size: 2rem; }
+  .slot-strip-btn { min-height: 44px; }
+}
+
+@media (min-width: 700px) and (min-height: 900px) {
+  .slot-photo { width: 128px; height: 128px; }
+}
+
+@media (max-height: 520px) {
+  .slot-photo { width: 40px; height: 40px; }
+  .slot-name, .slot-types { display: none; }
+  .slot-label { font-size: 0.55rem; }
+  .lucha-board .lucha-go { min-height: 40px; }
+  .slot-strip-btn { min-height: 30px; }
+}
+
 .lucha-banner {
   display: flex;
   align-items: center;
@@ -1785,6 +2027,16 @@ button:active {
       0 0 0 9px #1b1b1b,
       0 0 18px 6px #9ad0ff;
   }
+
+  body.is-battle .dex,
+  body.is-battle .dex::before,
+  body.is-battle .dex.is-impact,
+  .fight-slot.is-on,
+  .fight-slot.is-pop .slot-photo {
+    animation: none;
+  }
+
+  body.is-battle .dex::before { opacity: 1; }
 
   .lucha-side.is-hit .lucha-art img,
   .lucha-side.is-lunge .lucha-art img,
