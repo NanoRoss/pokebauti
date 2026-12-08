@@ -45,7 +45,6 @@
   ];
 
   let searchText = '';
-  let searchType = null;
 
   function fold(value) {
     return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -285,8 +284,7 @@
   function filteredPokemon() {
     const query = fold(searchText);
     const list = data.pokemon.filter((pokemon) => {
-      if (searchType && !pokemon.types.includes(searchType)) return false;
-      if (!query) return Boolean(searchType);
+      if (!query) return false;
       const name = fold(pokemon.name);
       return name.startsWith(query) || name.includes(query);
     });
@@ -383,18 +381,6 @@
     });
     keys.append(borrar, limpiar);
 
-    const types = document.createElement('div');
-    types.className = 'search-types';
-    data.types.forEach((type) => {
-      const chip = typeChip(type.id, false);
-      if (searchType === type.id) chip.classList.add('is-on');
-      chip.addEventListener('click', () => {
-        searchType = searchType === type.id ? null : type.id;
-        showSearch();
-      });
-      types.appendChild(chip);
-    });
-
     const results = document.createElement('div');
     results.className = 'search-results';
 
@@ -404,7 +390,7 @@
       if (!list.length) {
         const empty = document.createElement('p');
         empty.className = 'search-empty';
-        empty.textContent = searchText || searchType ? 'Nada' : 'Tocá letras';
+        empty.textContent = searchText ? 'Nada' : 'Tocá letras';
         results.appendChild(empty);
         return;
       }
@@ -431,7 +417,7 @@
     }
 
     paintResults();
-    panel.append(top, keys, types, results);
+    panel.append(top, keys, results);
     modal.append(backdrop, panel);
     document.body.appendChild(modal);
   }
