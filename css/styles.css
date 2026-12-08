@@ -442,6 +442,11 @@ body.is-battle .screen {
   color: #fff;
 }
 
+.tool-btn.lucha.is-pokedex {
+  background: linear-gradient(#8fd0ff, #2f6fbe);
+  color: #fff;
+}
+
 .tool-btn.buscar {
   background: linear-gradient(#ffe56a, #ffcb05);
   color: var(--ink);
@@ -1430,9 +1435,40 @@ body.is-battle .screen {
 
 .lucha-board { gap: 6px; }
 
-@media (max-width: 700px) {
-  .lucha-board { padding-top: 64px; }
+.slot-match {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
 }
+
+.slot-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.slot-line .tag {
+  flex: none;
+  font-size: 0.78rem;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 8px;
+  color: #fff;
+}
+
+.slot-line .tag.gana { background: #2b8a3e; }
+.slot-line .tag.pierde { background: #e03131; }
+
+.slot-line .slot-badge {
+  width: 32px;
+  height: 32px;
+}
+
+.slot-line .slot-badge .ico { width: 22px; height: 22px; }
 
 .fight-slots {
   display: grid;
@@ -1474,8 +1510,8 @@ body.is-battle .screen {
 }
 
 .slot-photo {
-  width: 58px;
-  height: 58px;
+  width: 46px;
+  height: 46px;
   display: grid;
   place-items: center;
 }
@@ -1583,7 +1619,10 @@ body.is-battle .screen {
 }
 
 @media (min-width: 700px) {
-  .slot-photo { width: 96px; height: 96px; }
+  .slot-photo { width: 72px; height: 72px; }
+  .slot-line .slot-badge { width: 40px; height: 40px; }
+  .slot-line .slot-badge .ico { width: 26px; height: 26px; }
+  .slot-line .tag { font-size: 0.95rem; }
   .slot-label { font-size: 0.95rem; }
   .slot-name { font-size: 1rem; }
   .slot-badge { width: 32px; height: 32px; }
@@ -1593,7 +1632,7 @@ body.is-battle .screen {
 }
 
 @media (min-width: 700px) and (min-height: 900px) {
-  .slot-photo { width: 128px; height: 128px; }
+  .slot-photo { width: 96px; height: 96px; }
 }
 
 @media (max-height: 520px) {

@@ -661,9 +661,11 @@
     const leavingHome = Boolean(view.querySelector('.grid')) && !view.querySelector('.battle');
     const route = parseRoute();
     document.body.classList.toggle('is-battle', route.view === 'lucha');
+    syncModeButton(route.view === 'lucha');
     if (leavingHome && route.view !== 'home') homeScroll = view.scrollTop;
     if (route.view === 'detail') renderDetail(route.id, route.evo, route.foto);
     else if (route.view === 'lucha') {
+      clearToolbar();
       view.textContent = '';
       PokeLucha.show(route.stage, {
         view,
@@ -687,21 +689,39 @@
     }
   }
 
-  document.getElementById('logo').addEventListener('click', (event) => {
+  function homeFromTitle(event) {
     flash(event.currentTarget);
     PokeSpeech.playIntro();
-  });
-  document.getElementById('lens').addEventListener('click', (event) => {
-    flash(event.currentTarget);
-    PokeSpeech.playIntro();
-  });
+    const hash = location.hash || '#/';
+    if (hash !== '#/' && hash !== '#') location.hash = '#/';
+  }
+  document.getElementById('logo').addEventListener('click', homeFromTitle);
+  document.getElementById('lens').addEventListener('click', homeFromTitle);
   document.getElementById('buscar').addEventListener('click', (event) => {
     flash(event.currentTarget);
     PokeSpeech.speak('Buscar');
     location.hash = '#/buscar';
   });
+  const GLOVE_SVG = '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M9 27c0-9 6-16 15-16 6 0 10 3 12 7 5 1 8 5 8 10 0 7-6 12-14 12H17c-5 0-8-3-8-8v-5z"/><path fill="currentColor" d="M30 14c3-6 10-8 14-4 2 2 2 6-.5 8.5-3.5 2.5-9 1.5-13.5-4.5z"/><rect x="7" y="31" width="14" height="9" rx="2.5" fill="currentColor"/><path d="M9 35.5h10" fill="none" stroke="#172033" stroke-width="2" stroke-linecap="round"/></svg>';
+  const BALL_SVG = '<svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" fill="currentColor"/><path d="M6 24h36" fill="none" stroke="#172033" stroke-width="4"/><circle cx="24" cy="24" r="7" fill="#172033"/><circle cx="24" cy="24" r="3.2" fill="currentColor"/></svg>';
+
+  function syncModeButton(inBattle) {
+    const button = document.getElementById('lucha');
+    const label = button.querySelector('.tool-label');
+    const icon = button.querySelector('.icon-slot');
+    button.classList.toggle('is-pokedex', inBattle);
+    label.textContent = inBattle ? 'Pokédex' : 'Lucha';
+    icon.innerHTML = inBattle ? BALL_SVG : GLOVE_SVG;
+    button.setAttribute('aria-label', inBattle ? 'Pokédex' : 'Lucha');
+  }
+
   document.getElementById('lucha').addEventListener('click', (event) => {
     flash(event.currentTarget);
+    if (document.body.classList.contains('is-battle')) {
+      PokeSpeech.speak('Pokédex');
+      location.hash = '#/';
+      return;
+    }
     PokeLucha.reset();
     if ((location.hash || '') === '#/lucha') render();
     else location.hash = '#/lucha';

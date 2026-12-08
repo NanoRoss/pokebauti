@@ -973,6 +973,7 @@
           });
         }
         slot.append(label, photo, name, types);
+        if (mon) slot.appendChild(slotMatch(mon));
         slot.addEventListener('click', () => {
           ctx.flash(slot);
           focusSlot = n;
@@ -989,6 +990,37 @@
         slots.appendChild(slot);
       });
       go.hidden = !(first && second);
+    }
+
+    function slotMatch(mon) {
+      const box = document.createElement('div');
+      box.className = 'slot-match';
+      [['gana', 'Gana a', mon.ganaA], ['pierde', 'Pierde con', mon.pierdeCon]].forEach(([kind, labelText, ids]) => {
+        const line = document.createElement('div');
+        line.className = 'slot-line';
+        const tag = document.createElement('span');
+        tag.className = `tag ${kind}`;
+        tag.textContent = labelText;
+        line.appendChild(tag);
+        const list = ids || [];
+        if (!list.length) {
+          const none = document.createElement('span');
+          none.className = 'slot-none';
+          none.textContent = '—';
+          line.appendChild(none);
+        } else {
+          list.slice(0, 6).forEach((typeId) => {
+            const type = ctx.typeById.get(typeId);
+            const badge = document.createElement('span');
+            badge.className = 'slot-badge';
+            badge.style.background = type ? type.color : '#888';
+            badge.innerHTML = (window.PokeIcons.types && window.PokeIcons.types[typeId]) || '';
+            line.appendChild(badge);
+          });
+        }
+        box.appendChild(line);
+      });
+      return box;
     }
 
     function paintStrip(mon) {
@@ -1165,7 +1197,7 @@
       PokeSpeech.speak('Buscar');
     });
     stage.append(scroll, find);
-    root.append(slots, strip, go, tools, stage);
+    root.append(slots, go, tools, stage);
     ctx.view.appendChild(root);
     paintSlots(0);
     const shown = focusSlot === 1 ? first : second;
@@ -1180,7 +1212,6 @@
 
   function show(stage, ctx) {
     clearTimers();
-    ctx.showBack();
     ctx.view.textContent = '';
     if (stage === 'fight') {
       if (!first || !second) {

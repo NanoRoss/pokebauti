@@ -10,6 +10,7 @@
   const PHRASE_AUDIO = {
     PokeBauti: 'audio/phrases/pokebauti.mp3',
     Inicio: 'audio/phrases/inicio.mp3',
+    'Pokédex': 'audio/phrases/pokedex.mp3',
     Evoluciones: 'audio/phrases/evoluciones.mp3',
     'Gana a': 'audio/phrases/gana-a.mp3',
     'Pierde con': 'audio/phrases/pierde-con.mp3',
